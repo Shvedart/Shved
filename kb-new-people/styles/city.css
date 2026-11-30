@@ -24,7 +24,7 @@
 .city-badges { display: grid; gap: 4px; justify-items: start; }
 .city-badge { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 6px 0 4px; border-radius: var(--r-pill); background: linear-gradient(90deg,#f8e6af,#ffb566); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .city-mandarins { background: #6c78ed; color: #fff; padding-inline: 6px; }
-.city-shortcuts { display: flex; margin-top: 12px; padding: 0 12px 4px; overflow-x: auto; scrollbar-width: none; }
+.city-shortcuts { display: flex; margin-top: 12px; padding: 0 12px 12px; overflow-x: auto; scrollbar-width: none; }
 .city-shortcut { display: grid; flex: 0 0 82px; height: 80px; align-content: start; justify-items: center; gap: 8px; font-size: 13px; }
 .city-shortcut-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgba(163,129,255,.13); }
 .city-shortcut[aria-pressed="true"] .city-shortcut-icon { outline: 2px solid var(--c-info); outline-offset: -2px; }

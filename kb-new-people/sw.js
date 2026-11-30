@@ -1,7 +1,8 @@
 // Service worker: оболочка приложения доступна офлайн, картинки партнёров кешируются по мере просмотра.
-const VERSION = 'kb-np-v437';
+const VERSION = 'kb-np-v456';
 const SHELL = [
   './',
+  'assets/icons/tooltip-hint.svg',
   'assets/img/city/supermarket.mp4',
   'assets/img/city/grocery-poster.png',
   'assets/img/city/order-brand.png',

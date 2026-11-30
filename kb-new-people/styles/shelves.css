@@ -1292,23 +1292,12 @@
 .delivery-redeem-cell .setup-switch-input:checked + .setup-switch-track { background: var(--c-info); }
 
 /* Общее оформление полок; сплошные колонки и путешествия сохраняют свой фон. */
-.colored-shelves :is(.shelf:not(.shelf-mixed), .delivery, .fc-hero):not(.fc-trip):not(.hot-flights) {
-  background: rgba(130, 161, 255, .10);
-  background: color(display-p3 0.51 0.63 1 / 0.1);
+.colored-shelves :is(.shelf:not(.shelf-mixed), .delivery):not(.fc-trip):not(.hot-flights) {
+  background: #e3dff2d9;
   box-shadow: none;
 }
-.colored-shelves :is(.shelf:not(.shelf-mixed), .delivery, .fc-hero):not(.fc-trip):not(.hot-flights) .delivery-order { background: var(--c-bg); }
-
-/* Как у логотипа оффера: обводка поверх фото не меняет размер плитки. */
-.colored-shelves :is(.shelf:not(.shelf-mixed), .delivery, .fc-hero):not(.fc-trip):not(.hot-flights) :is(.gcard-pic, .goods-pic, .benefit-product-pic)::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(0, 16, 36, 0.08);
-  z-index: 2;
-  pointer-events: none;
-}
+.colored-shelves :is(.shelf:not(.shelf-mixed), .delivery, .product-benefit):not(.fc-trip):not(.hot-flights)[data-cat="food"] { background: #6ccc5e24; }
+.colored-shelves :is(.shelf:not(.shelf-mixed), .delivery):not(.fc-trip):not(.hot-flights) .delivery-order { background: #fff; }
 
 /* Эксперимент: белая плитка и Multiply только для фото продуктов в цветных полках. */
 .colored-shelves .delivery:not(.hot-flights) .gcard-pic { background: var(--c-bg); isolation: isolate; }
@@ -1339,3 +1328,89 @@
 .auto-card .fc-shade { z-index: 1; }
 .auto-content, .auto-support { z-index: 2; transform: translateZ(0); }
 .auto-open { z-index: 3; background: transparent; }
+
+.delivery-redeem-cell { cursor: auto; gap: 12px; }
+.delivery-redeem-cell-title { display: flex; align-items: center; gap: 8px; }
+.delivery-redeem-help, .delivery-redeem-toggle { display: inline-flex; flex: none; }
+.delivery-redeem-toggle { position: relative; cursor: pointer; }
+
+.delivery-redeem-help {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--c-fill);
+  color: var(--c-text-secondary);
+}
+
+.store-shelf > .delivery-foot { margin-top: var(--sp-4); }
+
+.store-shelf.is-vkusvill .delivery-cb-logo { align-self: flex-start; }
+.store-shelf.is-vkusvill .card-title { white-space: pre-line; }
+
+.delivery-order-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+
+.missed-cashback-shelf {
+  --missed-cashback-fill: var(--c-fill);
+  margin: 0 var(--gutter);
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  border-radius: var(--r-l);
+  background: var(--c-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.colored-shelves .missed-cashback-shelf {
+  --missed-cashback-fill: var(--c-bg);
+  background: #ebeced;
+  box-shadow: none;
+}
+
+.missed-cashback-shelf .card-title { margin-bottom: var(--sp-3); letter-spacing: -.41px; }
+
+.missed-cashback-operation {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-height: 64px;
+}
+
+.missed-cashback-operation img { flex: none; border-radius: 50%; }
+
+.missed-cashback-details {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-1) var(--sp-2);
+  font: 17px/20px var(--font-text);
+  letter-spacing: -.41px;
+}
+
+.missed-cashback-details > :nth-child(even) { text-align: right; white-space: nowrap; }
+.missed-cashback-details b { font-weight: 600; }
+.missed-cashback-label, .missed-cashback-earned { font-size: 13px; line-height: 16px; letter-spacing: -.08px; }
+.missed-cashback-label { color: var(--c-text-secondary); }
+
+.missed-cashback-summary {
+  position: relative;
+  margin: var(--sp-3) 0 var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: 22px;
+  background: var(--missed-cashback-fill);
+  font: 15px/18px var(--font-text);
+  letter-spacing: -.24px;
+}
+
+.missed-cashback-summary::before {
+  content: '';
+  position: absolute;
+  right: var(--sp-5);
+  bottom: 100%;
+  width: 44px;
+  height: 12px;
+  background: var(--missed-cashback-fill);
+  clip-path: path('M0 12 C23 12 27 0 35 0 C42 0 37 10 44 12 Z');
+}
+
+.missed-cashback-cta { justify-content: center; background: var(--missed-cashback-fill); }

@@ -236,6 +236,21 @@ function groceryShelf({ catalog, onLink }) {
 const DELIVERY = { title: 'Доставка продуктов', sub: 'Собрали вашу корзину', shop: 'ВкусВилл', time: 'за 30 мин', count: 6 };
 const rub = (s) => Number(s.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
 
+function orderSummary(products) {
+  const sum = (key) => products.reduce((total, product) => total + Math.round(rub(product[key] || '') * 100), 0);
+  const format = (kopecks) => Math.round(kopecks / 100).toLocaleString('ru-RU');
+  const count = products.length;
+  const ending = count % 100 >= 11 && count % 100 <= 14 ? 'товаров'
+    : count % 10 === 1 ? 'товар' : count % 10 >= 2 && count % 10 <= 4 ? 'товара' : 'товаров';
+  const cashback = format(sum('cashback'));
+  return h('p', { class: 'card-subtitle delivery-order-summary' },
+    h('span', null, `${count}\u00a0${ending} · ${format(sum('price'))}\u00a0₽`),
+    h('span', { class: 'delivery-redeem-inline' }, '·',
+      h('span', { class: 'delivery-redeem-inline', role: 'img', 'aria-label': `${cashback} рублей кэшбэка` },
+        cashback, icon('crown', { size: 14 }))));
+}
+
+
 // последняя плитка корзины (макет 736:156684): плюс на сером квадрате и подпись
 function deliveryEdit() {
   const b = button({ class: 'gcard delivery-edit' },
@@ -349,7 +364,7 @@ function deliveryCompareShelf({ catalog, onLink, look = 'compare' }) {
 // стоила и сколько будет стоить с кэшбэком (цена минус кэшбэк продуктов), дальше продукты и «Заказать»
 // Накопленный кэшбэк списывается со всего заказа, цены продуктов не меняются.
 const DELIVERY_REDEEM_BALANCE = 1160;
-function deliveryRedeemShelf({ catalog }) {
+function deliveryRedeemShelf({ catalog, redeemSwitch }) {
   const list = DELIVERY_BASKET.map((id) => catalog.grocery.find((p) => p.id === id)).filter(Boolean);
   if (!list.length) return null;
   const st = DELIVERY_STORES[0];
@@ -359,29 +374,38 @@ function deliveryRedeemShelf({ catalog }) {
   const redeemed = Math.min(DELIVERY_REDEEM_BALANCE, total);
   const remaining = Math.round((total - redeemed) * 100) / 100;
   const cards = list.map(groceryCard);
-  const order = button({ class: 'delivery-order delivery-redeem-order' }, `Заказать за ${money(remaining)}`);
+  const amount = h('b', null, money(remaining));
+  const order = button({ class: redeemSwitch ? 'delivery-order' : 'delivery-order delivery-redeem-order' },
+    redeemSwitch ? ['Заказать', amount] : `Заказать за ${money(remaining)}`);
   order.addEventListener('click', () => toast('Списание кэшбэка можно выбрать при оформлении заказа'));
-  const redeemInput = h('input', { class: 'setup-switch-input', type: 'checkbox', role: 'switch' });
-  redeemInput.checked = true;
-  const redeemLabel = h('span', { class: 'delivery-redeem-cell-description' }, 'Спишем накопленного кэшбэка');
-  const redeemCell = h('label', { class: 'delivery-redeem-cell' },
-    h('span', { class: 'delivery-redeem-cell-avatar' }, icon('crown', { size: 24 })),
-    h('span', { class: 'delivery-redeem-cell-text' }, h('span', { class: 'delivery-redeem-cell-title' }, money(redeemed)), redeemLabel),
-    redeemInput, h('span', { class: 'setup-switch-track', 'aria-hidden': 'true' }));
-  redeemInput.addEventListener('change', () => {
-    order.textContent = `Заказать за ${money(redeemInput.checked ? remaining : total)}`;
-    redeemLabel.textContent = redeemInput.checked ? 'Спишем накопленного кэшбэка' : 'Списать накопленный кэшбэк';
-    haptics.selection();
-  });
+  let redeemCell;
+  if (redeemSwitch) {
+    const redeemInput = h('input', { class: 'setup-switch-input', type: 'checkbox', role: 'switch', 'aria-label': 'Списать накопленный кэшбэк' });
+    redeemInput.checked = true;
+    const hint = button({ class: 'delivery-redeem-help', 'aria-label': 'Как списывается кэшбэк',
+      onClick: () => toast('Накопленный кэшбэк уменьшит сумму к оплате'),
+    }, icon('tooltip-hint', { size: 12 }));
+    redeemCell = h('div', { class: 'delivery-redeem-cell' },
+      h('span', { class: 'delivery-redeem-cell-avatar' }, icon('crown', { size: 24 })),
+      h('span', { class: 'delivery-redeem-cell-text' },
+        h('span', { class: 'delivery-redeem-cell-title' }, money(redeemed), hint),
+        h('span', { class: 'delivery-redeem-cell-description' }, 'Списать накопленный кэшбэк')),
+      h('label', { class: 'delivery-redeem-toggle' }, redeemInput, h('span', { class: 'setup-switch-track', 'aria-hidden': 'true' })));
+    redeemInput.addEventListener('change', () => {
+      amount.textContent = money(redeemInput.checked ? remaining : total);
+      haptics.selection();
+    });
+  }
   return h('section', { class: 'card delivery delivery-redeem', dataset: { cat: 'food' } },
     h('div', { class: 'card-header delivery-cb-head' },
       img(st.logo, { cls: 'delivery-cb-logo', alt: '', width: 40, height: 40, lazy: false }),
       h('div', { class: 'card-header-text' },
         h('h2', { class: 'card-title' }, 'Уже заказывали'),
-        h('p', { class: 'card-subtitle' }, `${list.length} товаров · ${money(total)}`))),
+        orderSummary(list))),
     h('div', { class: 'hscroll delivery-scroll' }, cards, deliveryEdit()),
+    redeemCell,
     h('div', { class: 'delivery-foot' }, order,
-      h('p', { class: 'delivery-redeem-under' }, `Спишем ${money(redeemed)} накопленного кэшбэка`)));
+      !redeemSwitch && h('p', { class: 'delivery-redeem-under' }, `Спишем ${money(redeemed)} накопленного кэшбэка`)));
 }
 
 function deliveryCashbackShelf({ catalog, onLink }) {
@@ -452,14 +476,11 @@ function productBenefitShelf({ catalog }) {
     h('div', { class: 'delivery-foot' }, order));
 }
 
-// Полки магазинов продуктов — по виду как корзина с кэшбэком (логотип слева от заголовка), но без суммы
-// корзины и без «Заказать»: просто продукты лентой вбок с кэшбэком на каждом. Фото у этих магазинов
-// со своим фоном — на всю плитку (.store-shelf в shelves.css)
-// «Не забудьте взять» из Самоката: повседневное вперемешку со сладким к чаю
+// Полки магазинов продуктов с горизонтальным списком. Внизу кнопка заказа с суммой товаров.
 const REMIND = {
   logo: 'assets/img/gorod/samokat.png',
-  title: 'Не забудьте взять',
-  sub: 'Обычно докупаете в Самокате',
+  title: 'Повторить заказ',
+  order: true,
   source: 'samokat',
   items: ['samokat-030', 'samokat-038', 'samokat-043', 'samokat-003', 'samokat-072', 'samokat-036', 'samokat-012', 'samokat-001',
     'samokat-074', 'samokat-062', 'samokat-094', 'samokat-049', 'samokat-058', 'samokat-011', 'samokat-060', 'samokat-055'],
@@ -468,9 +489,10 @@ const REMIND = {
 // (повторы убирает catalog), items: null — все по порядку
 const VKUSVILL = {
   logo: 'assets/img/gorod/vkusvill.png',
-  title: 'Ваш ВкусВилл',
-  sub: 'Как всегда, только выгоднее',
+  title: 'Кэшбэк вырос\nс\u00a010% до\u00a018%',
+  cashbackRate: 18,
   source: 'vkusvill',
+  order: true,
   items: null,
 };
 
@@ -478,14 +500,26 @@ function storeShelf(cfg, { catalog, onLink }) {
   const all = catalog[cfg.source] || [];
   const list = cfg.items ? cfg.items.map((id) => all.find((p) => p.id === id)).filter(Boolean) : all;
   if (!list.length) return null;
+  const products = cfg.cashbackRate == null ? list : list.map((p) => ({
+    ...p,
+    cashback: `${Math.round(rub(p.price) * cfg.cashbackRate / 100).toLocaleString('ru-RU')}\u00a0₽`,
+  }));
+  let order;
+  if (cfg.order) {
+    const kopecks = list.reduce((sum, p) => sum + Math.round(rub(p.price) * 100), 0);
+    const price = (kopecks / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + '\u00a0₽';
+    order = button({ class: 'delivery-order', onClick: () => toast('Заказ продуктов откроется в приложении') },
+      'Заказать', h('b', null, price));
+  }
   return h('section', { class: `card delivery delivery-cashback store-shelf is-${cfg.source}`, dataset: { cat: 'food' } },
     h('div', { class: 'card-header delivery-cb-head' },
       img(cfg.logo, { cls: 'delivery-cb-logo', alt: '', width: 40, height: 40, lazy: false }),
       h('div', { class: 'card-header-text' },
         h('h2', { class: 'card-title' }, cfg.title),
-        h('p', { class: 'card-subtitle' }, cfg.sub)),
+        orderSummary(products)),
       linkButton('Все', { onClick: onLink, cls: 'card-link' })),
-    h('div', { class: 'hscroll delivery-scroll' }, list.map(groceryCard)));
+    h('div', { class: 'hscroll delivery-scroll' }, products.map(groceryCard)),
+    order && h('div', { class: 'delivery-foot' }, order));
 }
 
 function deliverySingleShelf({ catalog, onLink }) {
@@ -652,7 +686,29 @@ const AUTO = [
   { name: 'Belgee X70', price: 2579990, credit: 41089, img: 'assets/img/auto/belgee-x70.webp' },
 ];
 
-function customSpecials({ catalog, setup, extras, onLink }) {
+// Пример прошлой операции для сценария 07.
+function missedCashbackShelf() {
+  const purchase = 5900;
+  const baseRate = 1;
+  const offerRate = 20;
+  const money = (value) => value.toLocaleString('ru-RU') + '\u00a0₽';
+  const returnAt = (rate) => money(Math.round(purchase * rate / 100));
+  return h('section', { class: 'missed-cashback-shelf', dataset: { cat: 'food' } },
+    h('h2', { class: 'card-title' }, 'В следующий раз — выгоднее'),
+    h('div', { class: 'missed-cashback-operation' },
+      img(DELIVERY_STORES[0].logo, { alt: '', width: 40, height: 40 }),
+      h('div', { class: 'missed-cashback-details' },
+        h('b', null, 'Пятёрочка'),
+        h('span', null, '−' + money(purchase)),
+        h('span', { class: 'missed-cashback-label' }, 'Ваша покупка'),
+        h('span', { class: 'missed-cashback-earned' }, `${returnAt(baseRate)} кэшбэк`))),
+    h('p', { class: 'missed-cashback-summary' },
+      'Могли получить ', h('b', null, returnAt(offerRate)), ' кэшбэка.',
+      h('br'), `Воспользуйтесь предложением ${offerRate}%. Оно ещё действует.`),
+    button({ class: 'delivery-order missed-cashback-cta' }, 'К покупкам'));
+}
+
+function customSpecials({ catalog, setup, extras, onLink, redeemSwitch }) {
   const list = [];
   // тумблер «Горизонтальные полки» (поле delivery, по умолчанию включён) — выключен: в ленте нет
   // ни одной полки с лентой вбок — корзины продуктов, подборок товаров, путешествий и афиши
@@ -667,8 +723,9 @@ function customSpecials({ catalog, setup, extras, onLink }) {
     const benefit = productBenefitShelf({ catalog });
     if (benefit) list.push({ el: benefit, at: 0.18 });
   }
-  const d = deliveryShelf({ catalog, onLink });
+  const d = deliveryShelf({ catalog, onLink, redeemSwitch });
   if (d) list.push({ el: d, at: 0.1 });
+  if (redeemSwitch) list.push({ el: missedCashbackShelf(), at: 0.18 });
   const r = storeShelf(REMIND, { catalog, onLink });
   if (r) list.push({ el: r, at: 0.25 });
   const flights = hotFlightsShelf({ catalog });
@@ -774,11 +831,11 @@ function balanceColumns(m, heights, items = masonryItems(m)) {
   return bestD;
 }
 
-function customParts({ catalog, byOffer, promos, scratches: allScratches = [], extras = [], setup, onLink, firstBanner, matchGoodsShare }) {
+function customParts({ catalog, byOffer, promos, scratches: allScratches = [], extras = [], setup, onLink, firstBanner, matchGoodsShare, redeemSwitch }) {
   // стирашек в ленте 07 вдвое меньше (из 5 — 3); лишние убираем со страницы
   const scratches = allScratches.slice(0, Math.round(allScratches.length / 2));
   allScratches.slice(scratches.length).forEach((sc) => sc.remove());
-  const specials = customSpecials({ catalog, setup, extras, onLink });
+  const specials = customSpecials({ catalog, setup, extras, onLink, redeemSwitch });
   const usedOffers = new Set();
   const usedPromos = new Set();
   // «Чистые карточки товаров» (по умолчанию включено; у старых настроек поля нет) — товары после модерации
@@ -1206,7 +1263,7 @@ export function buildShelves({ catalog, cards, scratches, promos = [], goods = f
   const extras = [];
   const parts = [];
   const afterTravel = [];
-  if (custom) parts.push(...customParts({ catalog, byOffer, promos: promoPool, scratches, extras, setup: custom, onLink, firstBanner, matchGoodsShare }));
+  if (custom) parts.push(...customParts({ catalog, byOffer, promos: promoPool, scratches, extras, setup: custom, onLink, firstBanner, matchGoodsShare, redeemSwitch: !externalControls }));
   else {
     LAYOUT.forEach((s, i) => {
       if (s.kind === 'promos') {
@@ -1510,6 +1567,13 @@ export function buildShelves({ catalog, cards, scratches, promos = [], goods = f
   // строка чипсов для апп-бара (07)
   wrap.chipsEl = chipsTop;
   wrap.select = select;
+  root.querySelector('.missed-cashback-cta')?.addEventListener('click', () => {
+    const shelf = root.querySelector('.missed-cashback-shelf');
+    select('food');
+    const offer = root.querySelector('.shelf-mixed:not([hidden]) .ocard:not([hidden]), .shelf:not([hidden]) > .grid .ocard');
+    if (offer) offer.scrollIntoView({ block: 'start' });
+    else shelf.scrollIntoView({ block: 'start' });
+  });
   let cleanups = [];
   wrap.mount = (page) => {
     pageEl = page;

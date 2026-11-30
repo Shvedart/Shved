@@ -198,7 +198,7 @@ export function setupScreen({ el, params, nav }) {
   shelvesColorInput.checked = setup.coloredShelves === true;
   shelvesColorInput.addEventListener('change', () => { setup = { ...setup, coloredShelves: shelvesColorInput.checked }; haptics.selection(); });
   const coloredShelves = h('label', { class: 'setup-switch' },
-    h('span', { class: 'setup-switch-text' }, h('span', { class: 'setup-label' }, 'Цветной фон полок'), h('span', { class: 'setup-hint' }, 'Без тени, с белыми кнопками. Кроме путешествий и горячих авиабилетов')),
+    h('span', { class: 'setup-switch-text' }, h('span', { class: 'setup-label' }, 'Цветные полки'), h('span', { class: 'setup-hint' }, 'Цветной фон без тени, кнопки белые')),
     shelvesColorInput, h('span', { class: 'setup-switch-track', 'aria-hidden': 'true' }));
   // ---------- Что попадает в ленту: тумблеры с анимацией из квадратиков ----------
   // схема ленты 3×3 (квадратик 10px, шаг 13px); что двигается — показывает, что делает тумблер,
