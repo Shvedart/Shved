@@ -20,21 +20,21 @@ export const favLook = (scenario) => LOOK_BY_SCENARIO[scenario] || 'v1';
 // бренда (если выбран один — у него), у самого жирного предложения. Включили уведомления —
 // рост засчитывается и переезжает на главную (store.state.boost), «Не сейчас» — нет.
 export const BOOST = 15;
-export function boostTarget() {
+export function boostTarget(brandIndex = 1) {
   const ids = store.state.favBrands.filter((id) => app.catalog.getBrand(id));
-  const brandId = ids.length >= 2 ? ids[1] : ids[0];
+  const brandId = ids[brandIndex] ?? ids[0];
   const top = brandId ? app.catalog.topOffer(brandId) : null;
   return top && top.type !== 'points' ? { brandId, offerId: top.id } : null;
 }
 
-export function favCard({ mode = 'live', variant: initialVariant = 'default', look = 'v1' } = {}) {
+export function favCard({ mode = 'live', variant: initialVariant = 'default', look = 'v1', boostBrandIndex = 1, brandHint = true } = {}) {
   let variant = initialVariant;
   const live = mode === 'live';
   const v2 = look === 'v2';
   const root = h('section', { class: `card favcard favcard-${mode} favcard-${variant} ${v2 ? 'favcard-v2' : ''}`, 'aria-label': 'Мое любимое' });
   let selected = null;
   let unsub = null;
-  let showBrandHint = true;
+  let showBrandHint = brandHint;
   if (v2 && live) root.classList.add('has-brand-tabs');
 
   const brands = () => store.state.favBrands.map((id) => app.catalog.getBrand(id)).filter(Boolean);
@@ -46,7 +46,7 @@ export function favCard({ mode = 'live', variant: initialVariant = 'default', lo
       const b = store.state.boost;
       return b && store.isFav(b.brandId) ? b : null;
     }
-    return variant === 'boost' ? boostTarget() : null;
+    return variant === 'boost' ? boostTarget(boostBrandIndex) : null;
   }
 
   function render() {

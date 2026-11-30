@@ -1238,7 +1238,7 @@ const AFISHA = [
    «просмотрено», лайки и стёртые скретч-карточки сохраняются. */
 // custom — настройка ленты из сценария 07 (store.state.feedSetup): тогда лента собирается не по LAYOUT,
 // а по долям категорий и товаров, полками или сплошной сеткой (customParts)
-export function buildShelves({ catalog, cards, scratches, promos = [], goods = false, custom = null, onLink, externalControls = false, firstBanner, matchGoodsShare = false }) {
+export function buildShelves({ catalog, cards, scratches, promos = [], goods = false, custom = null, configurable = Boolean(custom), onLink, externalControls = false, firstBanner, matchGoodsShare = false }) {
   const byOffer = new Map(cards.map((c) => [c.dataset.offer, c]));
   const used = new Set();
   const take = (cat, match, n) => {
@@ -1559,10 +1559,10 @@ export function buildShelves({ catalog, cards, scratches, promos = [], goods = f
 
   // заголовок отделяет верхние блоки главной от ленты
   // лента по настройке (07) — рядом с заголовком ссылка обратно в настройку
-  const tune = custom ? linkButton('Изменить', { onClick: () => app.nav.replace('/setup/s7'), cls: 'feed-head-link' }) : null;
+  const tune = configurable && custom ? linkButton('Изменить', { onClick: () => app.nav.replace('/setup/s7'), cls: 'feed-head-link' }) : null;
   const head = h('div', { class: 'feed-head' },
     h('div', { class: 'feed-head-row' }, h('h2', { class: 'feed-head-title' }, 'Лента выгоды'), tune),
-    h('p', { class: 'feed-head-sub' }, custom ? 'Собрана по вашей настройке' : 'Кэшбэк во всех категориях'));
+    h('p', { class: 'feed-head-sub' }, tune ? 'Собрана по вашей настройке' : 'Кэшбэк во всех категориях'));
   const wrap = h('div', { class: 'feed-shelves' }, externalControls ? null : [head, chipsBar], root);
   // строка чипсов для апп-бара (07)
   wrap.chipsEl = chipsTop;

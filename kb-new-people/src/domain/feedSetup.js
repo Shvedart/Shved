@@ -17,6 +17,10 @@ export const SETUP_CATS = [
   { id: 'pets', label: 'Животные' },
 ];
 
+export function setupCategories(catalog) {
+  return SETUP_CATS.filter((c) => catalog.getCategory(c.id) || catalog.goods.some((g) => g.id === c.id));
+}
+
 // Интенты «Чего показывать больше»: готовые пропорции категорий, тап сам расставляет ползунки
 // (остальные категории — 0). Сумма — 100.
 export const INTENTS = [

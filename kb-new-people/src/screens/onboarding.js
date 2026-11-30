@@ -1,7 +1,7 @@
 // Онбординг сценариев 01 (лайк оффера) и 02 (лайк бренда).
 // Шаги 1–2 — одна страница с разными состояниями (фреймы 635:122720, 122749, 637:140273, 635:126132, 126159).
 // В 02 выбор — один шаг: без чипсов, сначала бренды еды, следом любимые бренды; заголовок из второй
-// табы, подзаголовок из первой. Итог тогда идёт шагами 2–4 из 4 (в адресе остаются /3–/5).
+// табы, подзаголовок из первой. Итог идёт шагами 2–3 из 3 (в адресе /3–/4).
 // Шаги 3–5 — итог: успех, уведомления, замена акции (фреймы 635:123799, 124374, 124960, 125539).
 
 import { h, iconImg, icon, img, plural, wait } from '../core/dom.js';
@@ -21,12 +21,15 @@ const RESULT = {
 export function onboardingScreen({ el, params, nav, entry }) {
   const scenario = params.s;
   const byBrand = scenario === 's2';
-  const merged = scenario === 's2';
+  const merged = byBrand;
+  const boostBrandIndex = byBrand ? 0 : 1;
+  const lastStep = merged ? 4 : 5;
+  const steps = merged ? 3 : 5;
   const cfg = app.catalog.config.onboarding;
-  let step = Math.min(5, Math.max(1, Number(params.step) || 1));
+  let step = Math.min(lastStep, Math.max(1, Number(params.step) || 1));
   if (merged && step === 2) step = 1;
-  // прогресс в апп-баре: в 02 шагов на один меньше
-  const progressOf = (n) => (merged ? Math.max(1, n - 1) / 4 : n / 5);
+  // В 02 объединён выбор брендов и скрыт шаг замены акции.
+  const progressOf = (n) => (merged ? Math.max(1, n - 1) : n) / steps;
   if (step > 2 && !store.hasAnyFav()) step = 1;
   let busy = false;
   let hintTimer = 0;
@@ -224,7 +227,7 @@ export function onboardingScreen({ el, params, nav, entry }) {
 
   function setResultContent(n) {
     setHeading(n);
-    phoneSlot.replaceChildren(favCard({ mode: 'preview', variant: RESULT[n].variant, look: favLook(scenario) }));
+    phoneSlot.replaceChildren(favCard({ mode: 'preview', variant: RESULT[n].variant, look: favLook(scenario), boostBrandIndex }));
     setBar(n);
     app.appbar.patch(entry, { progress: progressOf(n), heart: false });
   }
@@ -325,12 +328,12 @@ export function onboardingScreen({ el, params, nav, entry }) {
     if (step === 3) { haptics.light(); return goResult(4, { swap: true }); }
     if (step === 4) {
       // включили уведомления — рост кэшбэка засчитан и будет на главной; «Не сейчас» — без него
-      if (e?.currentTarget === resPrimary) { haptics.success(); store.setBoost(boostTarget()); }
+      if (e?.currentTarget === resPrimary) { haptics.success(); store.setBoost(boostTarget(boostBrandIndex)); }
       else { haptics.selection(); store.setBoost(null); }
-      return goResult(5, { swap: true });
+      if (!merged) return goResult(5, { swap: true });
     }
-    if (step === 5) {
-      haptics.success();
+    if (step === lastStep) {
+      if (!merged) haptics.success();
       store.completeOnboarding(scenario);
       app.flags.introFor = scenario;
       nav.replace(`/main/${scenario}`);
@@ -346,7 +349,7 @@ export function onboardingScreen({ el, params, nav, entry }) {
   }
 
   return {
-    appbar: { left: 'back', progress: progressOf(step), steps: merged ? 4 : 5, heart: step <= 2, onLeft: () => nav.popTo('/') },
+    appbar: { left: 'back', progress: progressOf(step), steps, heart: step <= 2, onLeft: () => nav.popTo('/') },
     onActive() {
       if (step <= 2) updateFootnote();
     },

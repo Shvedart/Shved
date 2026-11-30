@@ -5,13 +5,13 @@ import { h, button } from '../core/dom.js';
 import { haptics } from '../core/haptics.js';
 import { store } from '../core/store.js';
 import { primaryButton, offerCard, goodsCard, promoCard } from '../ui/components.js';
-import { SETUP_CATS, INTENTS, intentWeights, LOGO_SIZES, LOGO_DEFAULT, PIC_DEFAULT, applyCardLook, defaultSetup, evenWeights, setWeight, GROCERY_CARDS } from '../domain/feedSetup.js';
+import { setupCategories, INTENTS, intentWeights, LOGO_SIZES, LOGO_DEFAULT, PIC_DEFAULT, applyCardLook, defaultSetup, evenWeights, setWeight, GROCERY_CARDS } from '../domain/feedSetup.js';
 import { app } from '../app.js';
 
 export function setupScreen({ el, params, nav }) {
   el.classList.add('setup');
   const { catalog } = app;
-  const cats = SETUP_CATS.filter((c) => catalog.getCategory(c.id) || catalog.goods.some((g) => g.id === c.id));
+  const cats = setupCategories(catalog);
   const ids = cats.map((c) => c.id);
   const saved = store.state.feedSetup;
   let setup = saved && ids.every((id) => id in saved.weights) ? { ...defaultSetup(ids), ...saved } : defaultSetup(ids);

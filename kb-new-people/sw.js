@@ -1,5 +1,5 @@
 // Service worker: оболочка приложения доступна офлайн, картинки партнёров кешируются по мере просмотра.
-const VERSION = 'kb-np-v456';
+const VERSION = 'kb-np-v459';
 const SHELL = [
   './',
   'assets/icons/tooltip-hint.svg',

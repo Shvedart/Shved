@@ -10,7 +10,7 @@ import { favCard, favLook } from '../ui/favcard.js';
 import { scratchCard } from '../ui/scratch.js';
 import { buildShelves } from './feed.js';
 import { startTour, startViewMarks, stopViewMarks } from './tour.js';
-import { applyCardLook } from '../domain/feedSetup.js';
+import { applyCardLook, defaultSetup, setupCategories } from '../domain/feedSetup.js';
 import { openSheet } from '../ui/sheet.js';
 import { watchGoodsChanges } from '../ui/goodsChange.js';
 import { app } from '../app.js';
@@ -24,25 +24,24 @@ const WITH_GOODS = ['s6'];
 export function mainScreen({ el, params, nav, entry }) {
   const scenario = params.s;
   const { catalog } = app;
+  const configurableFeed = scenario === 's7';
+  const feedSetup = configurableFeed ? store.state.feedSetup
+    : scenario === 's2' ? { ...defaultSetup(setupCategories(catalog).map((c) => c.id)), mode: 'flat', coloredShelves: false } : null;
   const cfg = catalog.config.main;
   const intro = app.flags.introFor === scenario;
   delete app.flags.introFor;
   const cleanups = [];
   let tour = null;
   el.classList.add('main');
-  // лента 07: цветной фон плиток офферов по категории
-  if (scenario === 's7' && store.state.feedSetup?.tinted) el.classList.add('is-tinted');
-  // лента 07: плитки офферов без картинок (тумблер «Картинки на офферах»)
-  if (scenario === 's7' && store.state.feedSetup?.offerImages === false) el.classList.add('no-offer-images');
-  // лента 07: выключенные строки карточки товара (блок «Карточка товара» в настройке)
-  if (scenario === 's7') {
-    // размер логотипа и картинки на офферах и промокодах
-    applyCardLook(el, store.state.feedSetup);
-    el.classList.toggle('hide-offer-picture', store.state.feedSetup?.offerPicture === false);
-    el.classList.toggle('no-view-marks', store.state.feedSetup?.viewMarks !== true);
-    el.classList.toggle('goods-net-price', store.state.feedSetup?.goodsNetPrice !== false);
-    el.classList.toggle('goods-cover', store.state.feedSetup?.goodsCover === true);
-    for (const [part, on] of Object.entries(store.state.feedSetup?.goodsShow || {})) if (on === false) el.classList.add(`goods-no-${part}`);
+  if (feedSetup || configurableFeed) {
+    applyCardLook(el, feedSetup);
+    el.classList.toggle('is-tinted', feedSetup?.tinted === true);
+    el.classList.toggle('no-offer-images', feedSetup?.offerImages === false);
+    el.classList.toggle('hide-offer-picture', feedSetup?.offerPicture === false);
+    el.classList.toggle('no-view-marks', feedSetup?.viewMarks !== true);
+    el.classList.toggle('goods-net-price', feedSetup?.goodsNetPrice !== false);
+    el.classList.toggle('goods-cover', feedSetup?.goodsCover === true);
+    for (const [part, on] of Object.entries(feedSetup?.goodsShow || {})) if (on === false) el.classList.add(`goods-no-${part}`);
   }
 
   // ---------- Верх: сумма и действия ----------
@@ -97,7 +96,7 @@ export function mainScreen({ el, params, nav, entry }) {
   const pk = h('div', { class: 'main-block', dataset: { tour: 'pk' } }, pkBlock(scenario, { flat: false, tilesFlat: true }));
   cleanups.push(pk.firstChild.destroy);
 
-  const fav = favCard({ mode: 'live', look: favLook(scenario) });
+  const fav = favCard({ mode: 'live', look: favLook(scenario), brandHint: scenario !== 's2' });
   cleanups.push(fav.destroy);
   const favBlock = h('div', { class: 'main-block', dataset: { tour: 'fav' } }, fav);
 
@@ -219,7 +218,7 @@ export function mainScreen({ el, params, nav, entry }) {
   function toShelves({ animated }) {
     if (shelves) return;
     const cards = [...selectionGrid.querySelectorAll(':scope > .ocard')];
-    shelves = buildShelves({ catalog, cards, scratches, promos: catalog.promos.map((p) => promoCard(p)), goods: WITH_GOODS.includes(scenario), custom: scenario === 's7' ? store.state.feedSetup : null, onLink: () => nav.push('/favorites') });
+    shelves = buildShelves({ catalog, cards, scratches, promos: catalog.promos.map((p) => promoCard(p)), goods: WITH_GOODS.includes(scenario), custom: feedSetup, configurable: configurableFeed, onLink: () => nav.push('/favorites') });
     const swap = () => {
       selection.classList.add('is-shelves');
       selection.replaceChildren(shelves);
@@ -242,7 +241,7 @@ export function mainScreen({ el, params, nav, entry }) {
   // лента 07: зелёные галочки «просмотрено» на офферах при скролле, как после тура
   if (scenario === 's7') requestAnimationFrame(() => startViewMarks(el));
   cleanups.push(() => shelves?.destroy());
-  const goodsChanges = scenario === 's7' ? watchGoodsChanges(el) : null;
+  const goodsChanges = feedSetup || configurableFeed ? watchGoodsChanges(el) : null;
   cleanups.push(() => goodsChanges?.destroy());
 
   // ---------- Апп-бар при скролле ----------
