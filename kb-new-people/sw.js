@@ -1,5 +1,5 @@
 // Service worker: оболочка приложения доступна офлайн, картинки партнёров кешируются по мере просмотра.
-const VERSION = 'kb-np-v481';
+const VERSION = 'kb-np-v485';
 const SHELL = [
   './',
   'assets/video/perekrestok-mandarins.mp4',

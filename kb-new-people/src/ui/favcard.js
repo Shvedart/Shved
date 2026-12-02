@@ -27,14 +27,13 @@ export function boostTarget(brandIndex = 1) {
   return top && top.type !== 'points' ? { brandId, offerId: top.id } : null;
 }
 
-export function favCard({ mode = 'live', variant: initialVariant = 'default', look = 'v1', boostBrandIndex = 1, brandHint = true } = {}) {
+export function favCard({ mode = 'live', variant: initialVariant = 'default', look = 'v1', boostBrandIndex = 1 } = {}) {
   let variant = initialVariant;
   const live = mode === 'live';
   const v2 = look === 'v2';
   const root = h('section', { class: `card favcard favcard-${mode} favcard-${variant} ${v2 ? 'favcard-v2' : ''}`, 'aria-label': 'Мое любимое' });
   let selected = null;
   let unsub = null;
-  let showBrandHint = brandHint;
   if (v2 && live) root.classList.add('has-brand-tabs');
 
   const brands = () => store.state.favBrands.map((id) => app.catalog.getBrand(id)).filter(Boolean);
@@ -57,11 +56,10 @@ export function favCard({ mode = 'live', variant: initialVariant = 'default', lo
     // подзаголовка нет; пока ничего не лайкнули (сценарий 03), на его месте подсказка
     root.replaceChildren(cardHeader({
       title: 'Мое любимое',
-      subtitle: list.length ? (v2 && live && showBrandHint ? 'Выберите магазин — покажем его акции' : null) : ['Отмечайте бренды сердечком —', h('br'), 'их предложения появятся здесь'],
+      subtitle: list.length ? null : ['Отмечайте бренды сердечком —', h('br'), 'их предложения появятся здесь'],
       link: 'Все',
       onLink: live ? () => app.nav.push('/favorites') : null,
     }));
-    if (v2 && live && list.length && showBrandHint) root.querySelector('.card-subtitle')?.classList.add('favcard-brand-hint');
     const link = root.querySelector('.card-link');
     if (!live && link) { link.disabled = true; link.tabIndex = -1; }
 
@@ -214,13 +212,7 @@ export function favCard({ mode = 'live', variant: initialVariant = 'default', lo
     selected = id;
     haptics.selection();
     for (const c of root.querySelectorAll('.chip')) setChipActive(c, c.dataset.brand === id);
-    if (v2) {
-      syncBadge();
-      if (live) {
-        showBrandHint = false;
-        root.querySelector('.favcard-brand-hint')?.remove();
-      }
-    }
+    if (v2) syncBadge();
     const listEl = root.querySelector('.favcard-list');
     const h0 = listEl.offsetHeight;
     listEl.replaceChildren(...renderList());

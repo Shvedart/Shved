@@ -683,7 +683,7 @@ function giftShelf({ catalog, setup }) {
 const AUTO = [
   { name: 'Lada Vesta', logo: 'assets/img/auto/lada-logo.svg', oldPrice: 1781000, discount: 200000, price: 1581000, img: 'assets/img/auto/lada-vesta.webp' },
   { name: 'Jetour X90 Plus', oldPrice: 4211000, discount: 251000, price: 3960000, img: 'assets/img/auto/jetour-x90-plus.webp' },
-  { name: 'Belgee X70', price: 2579990, img: 'assets/img/auto/belgee-x70.webp' },
+  { name: 'Belgee X70', oldPrice: 2829990, discount: 250000, price: 2579990, img: 'assets/img/auto/belgee-x70.webp' },
 ];
 
 // Пример прошлой операции для сценария 07.

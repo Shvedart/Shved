@@ -100,7 +100,7 @@ export function mainScreen({ el, params, nav, entry }) {
   const pk = h('div', { class: 'main-block', dataset: { tour: 'pk' } }, pkBlock(scenario, { flat: false, tilesFlat: true }));
   cleanups.push(pk.firstChild.destroy);
 
-  const fav = favCard({ mode: 'live', look: favLook(scenario), brandHint: scenario !== 's2' });
+  const fav = favCard({ mode: 'live', look: favLook(scenario) });
   cleanups.push(fav.destroy);
   const favBlock = h('div', { class: 'main-block', dataset: { tour: 'fav' } }, fav);
 
