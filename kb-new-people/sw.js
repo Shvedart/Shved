@@ -1,7 +1,16 @@
 // Service worker: оболочка приложения доступна офлайн, картинки партнёров кешируются по мере просмотра.
-const VERSION = 'kb-np-v459';
+const VERSION = 'kb-np-v461';
 const SHELL = [
   './',
+  'offer-feed-lab/styles/liquid.css',
+  'offer-feed-lab/src/ui/liquidFill.js',
+  'offer-feed-lab/src/ui/waterOptics.js',
+  'offer-feed-lab/src/ui/offerTexture.js',
+  'offer-feed-lab/src/core/dom.js',
+  'offer-feed-lab/assets/vendor/mount.js',
+  'offer-feed-lab/assets/vendor/mount.css',
+  'offer-feed-lab/assets/img/fuel-nozzle.webp',
+  'offer-feed-lab/assets/img/fuel.svg',
   'assets/icons/tooltip-hint.svg',
   'assets/img/city/supermarket.mp4',
   'assets/img/city/grocery-poster.png',

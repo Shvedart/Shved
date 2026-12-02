@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/vendor/fluid-glass/mount.jsx --bundle --format=esm --jsx=automatic --minify --outdir=assets/vendor"
+  }
+}

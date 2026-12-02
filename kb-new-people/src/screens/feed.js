@@ -818,7 +818,10 @@ function balanceColumns(m, heights, items = masonryItems(m)) {
   const d = sum[0] - sum[1];
   let swap = null;
   let bestD = Math.abs(d);
-  for (const a of put[0].slice(-4)) for (const b of put[1].slice(-4)) {
+  // До приоритетного оффера сохраняем порядок чтения даже при выравнивании колонок.
+  const orderedThrough = items.findIndex((item) => item.dataset.keepFeedOrder != null);
+  const candidates = put.map((col) => col.slice(-4).filter((index) => index > orderedThrough));
+  for (const a of candidates[0]) for (const b of candidates[1]) {
     const nd = Math.abs(d - 2 * (hs[a] - hs[b]));
     if (nd < bestD) { bestD = nd; swap = [a, b]; }
   }
@@ -831,13 +834,22 @@ function balanceColumns(m, heights, items = masonryItems(m)) {
   return bestD;
 }
 
-function customParts({ catalog, byOffer, promos, scratches: allScratches = [], extras = [], setup, onLink, firstBanner, matchGoodsShare, redeemSwitch }) {
+function customParts({ catalog, byOffer, promos, scratches: allScratches = [], extras = [], setup, onLink, firstBanner, matchGoodsShare, redeemSwitch, leadOfferId }) {
   // стирашек в ленте 07 вдвое меньше (из 5 — 3); лишние убираем со страницы
   const scratches = allScratches.slice(0, Math.round(allScratches.length / 2));
   allScratches.slice(scratches.length).forEach((sc) => sc.remove());
   const specials = customSpecials({ catalog, setup, extras, onLink, redeemSwitch });
   const usedOffers = new Set();
   const usedPromos = new Set();
+  const lead = leadOfferId ? byOffer.get(leadOfferId) : null;
+  const placeLead = (list) => {
+    const at = lead ? list.indexOf(lead) : -1;
+    if (at < 0) return;
+    list.splice(at, 1);
+    // Товары и промокоды не учитываем при выборе пятого оффера.
+    const before = list.filter((card) => card.dataset.offer && !card.dataset.only).slice(0, 4).at(-1);
+    list.splice(before ? list.indexOf(before) + 1 : 0, 0, lead);
+  };
   // «Чистые карточки товаров» (по умолчанию включено; у старых настроек поля нет) — товары после модерации
   const goodsSrc = setup.moderated !== false && catalog.goodsModerated.length ? catalog.goodsModerated : catalog.goods;
   // Доли категорий — это интерес: по ним делятся и товары, и офферы с промокодами.
@@ -870,6 +882,8 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
     const offers = list.filter((card) => card.dataset.offer).sort((a, b) =>
       (catalog.getOffer(b.dataset.offer)?.feedPriority || 0) - (catalog.getOffer(a.dataset.offer)?.feedPriority || 0));
     let i = 0;
+    const leadAt = lead ? offers.indexOf(lead) : -1;
+    if (leadAt > 0) offers.unshift(...offers.splice(leadAt, 1));
     return list.map((card) => card.dataset.offer ? offers[i++] : card);
   };
   // товары категории — один раз в одном порядке: из него берутся и лента, и «всё для категории»
@@ -990,7 +1004,7 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
     items.push(...tailOrder.map((c) => plan[c].tail[(tailTaken[c] = (tailTaken[c] || 0) + 1) - 1]));
     // стирашки — на место офферов и промокодов, равномерно по ленте; у каждой своя категория
     // (того оффера, чьё место она заняла), чтобы в отфильтрованной ленте была максимум одна
-    const offerIdx = items.map((x, i) => (x.classList.contains('goods') ? -1 : i)).filter((i) => i >= 0);
+    const offerIdx = items.map((x, i) => (x === lead || x.classList.contains('goods') ? -1 : i)).filter((i) => i >= 0);
     const stepI = offerIdx.length / (scratches.length + 1);
     const scratchCats = new Set();
     scratches.forEach((sc, i) => {
@@ -1011,6 +1025,8 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
     const stepB = items.length / (banners.length + 1);
     banners.forEach((b, i) => items.splice(Math.round(stepB * (i + 1)) + i, 0, bannerCard(b)));
     if (firstBanner) items.splice(1, 0, bannerCard(firstBanner));
+    placeLead(items);
+    if (lead && items.includes(lead)) lead.dataset.keepFeedOrder = '';
     // остальное по категориям — в самый конец (во всей ленте скрыто, места не занимает)
     items.push(...Object.values(rest).flat());
     const aligned = setup.bigGoods || setup.mode === 'flat';
@@ -1149,11 +1165,15 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
   // полками: у каждой категории полки по 4 — офферные и товарные вперемешку по доле;
   // категории чередуются по долям, чтобы 70% электроники не шли одной пачкой
   const perCat = {};
+  let priorityShelves = [];
   for (const [cat, { offers, goods }] of Object.entries(plan)) {
+    placeLead(offers);
     const title = catalog.getCategory(cat)?.title || GOODS_TITLES[cat] || 'Подборка';
     const offerShelves = chunk(offers, 4).map((list, i) => h('section', { class: 'shelf', dataset: { cat } },
       cardHeader({ title: i ? `Ещё: ${title.toLowerCase()}` : title, subtitle: 'Кэшбэк у партнёров', link: 'Все', onLink }),
       h('div', { class: 'grid' }, list)));
+    const leadShelfAt = lead ? offerShelves.findIndex((shelf) => shelf.contains(lead)) : -1;
+    if (leadShelfAt >= 0) priorityShelves = offerShelves.slice(0, leadShelfAt + 1);
     // большие карточки — по две в полке: больше двух товаров подряд не идёт
     // полка из продуктов «только для Еды» во всей ленте не показывается (data-only, как у «Товаров с кэшбэком»)
     const goodsShelves = chunk(goods, goods[0]?.classList.contains('is-big') ? 2 : 4).map((list, i) => {
@@ -1169,7 +1189,8 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
   }
   const order = interleave(Object.fromEntries(Object.entries(perCat).map(([c, l]) => [c, l.length])));
   const taken = {};
-  const shelves = order.map((c) => perCat[c][(taken[c] = (taken[c] || 0) + 1) - 1]);
+  const ordered = order.map((c) => perCat[c][(taken[c] = (taken[c] || 0) + 1) - 1]);
+  const shelves = [...priorityShelves, ...ordered.filter((shelf) => !priorityShelves.includes(shelf))];
   // офферы кончились — дальше одни товарные полки, категории чередуются по долям
   const tailShelves = {};
   for (const [cat, { goods, tail }] of Object.entries(plan)) {
@@ -1190,7 +1211,7 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
   }
   // стирашки — по одной в разные офферные полки, каждый раз на другое место в полке;
   // полки разных категорий — в отфильтрованной ленте стирашка максимум одна
-  const offerShelves = shelves.filter((sh) => !sh.dataset.goods && sh.querySelector('.grid'));
+  const offerShelves = shelves.filter((sh) => !sh.dataset.goods && sh.querySelector('.grid') && !priorityShelves.includes(sh));
   const stepS = offerShelves.length / (scratches.length + 1);
   const scratchCats = new Set();
   scratches.forEach((sc, i) => {
@@ -1238,7 +1259,7 @@ const AFISHA = [
    «просмотрено», лайки и стёртые скретч-карточки сохраняются. */
 // custom — настройка ленты из сценария 07 (store.state.feedSetup): тогда лента собирается не по LAYOUT,
 // а по долям категорий и товаров, полками или сплошной сеткой (customParts)
-export function buildShelves({ catalog, cards, scratches, promos = [], goods = false, custom = null, configurable = Boolean(custom), onLink, externalControls = false, firstBanner, matchGoodsShare = false }) {
+export function buildShelves({ catalog, cards, scratches, promos = [], goods = false, custom = null, configurable = Boolean(custom), onLink, externalControls = false, firstBanner, matchGoodsShare = false, leadOfferId = null }) {
   const byOffer = new Map(cards.map((c) => [c.dataset.offer, c]));
   const used = new Set();
   const take = (cat, match, n) => {
@@ -1263,7 +1284,7 @@ export function buildShelves({ catalog, cards, scratches, promos = [], goods = f
   const extras = [];
   const parts = [];
   const afterTravel = [];
-  if (custom) parts.push(...customParts({ catalog, byOffer, promos: promoPool, scratches, extras, setup: custom, onLink, firstBanner, matchGoodsShare, redeemSwitch: !externalControls }));
+  if (custom) parts.push(...customParts({ catalog, byOffer, promos: promoPool, scratches, extras, setup: custom, onLink, firstBanner, matchGoodsShare, redeemSwitch: !externalControls, leadOfferId }));
   else {
     LAYOUT.forEach((s, i) => {
       if (s.kind === 'promos') {

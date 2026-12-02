@@ -29,6 +29,20 @@
   },
   "extraOffers": [
     {
+      "categoryId": "auto",
+      "offer": {
+        "id": "offer-fuel-city",
+        "name": "Заправки в Городе",
+        "description": "Кэшбэк за оплату топлива",
+        "cashback": "10%",
+        "condition": "На заправки в Городе",
+        "image": "offer-feed-lab/assets/img/fuel-nozzle.webp",
+        "logo": "offer-feed-lab/assets/img/fuel.svg",
+        "backgroundColor": "#7CAEFF",
+        "textColor": "#000000"
+      }
+    },
+    {
       "categoryId": "food",
       "afterId": "offer-124",
       "offer": {

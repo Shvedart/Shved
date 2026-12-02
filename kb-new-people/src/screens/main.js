@@ -14,12 +14,14 @@ import { applyCardLook, defaultSetup, setupCategories } from '../domain/feedSetu
 import { openSheet } from '../ui/sheet.js';
 import { watchGoodsChanges } from '../ui/goodsChange.js';
 import { app } from '../app.js';
+import { mountLiquidFill } from '../../offer-feed-lab/src/ui/liquidFill.js';
 
 // сценарии с заходом через плашку и тур; в 03, 04 и 06 — тур-привычка, в 05 — тур про механики
 const HOOK = ['s3', 's4', 's5', 's6'];
 const HABIT = ['s3', 's4', 's6'];
 // товарные полки (data/tovarka.json) в ленте — только в 06
 const WITH_GOODS = ['s6'];
+const FUEL_OFFER_ID = 'offer-fuel-city';
 
 export function mainScreen({ el, params, nav, entry }) {
   const scenario = params.s;
@@ -174,7 +176,7 @@ export function mainScreen({ el, params, nav, entry }) {
     const liked = new Set(store.state.favBrands);
     const seen = new Set();
     const all = [...cfg.selection.map((id) => catalog.getOffer(id)), ...catalog.categories.flatMap((c) => catalog.offersInCategory(c.id))];
-    const unique = all.filter((o) => o && o.image && !liked.has(o.brandId) && !seen.has(o.id) && seen.add(o.id));
+    const unique = all.filter((o) => o && o.image && (configurableFeed || o.id !== FUEL_OFFER_ID) && !liked.has(o.brandId) && !seen.has(o.id) && seen.add(o.id));
     // Одинаковое фото в ленте показываем один раз — с максимальным возвратом.
     const bestByImage = new Map();
     for (const offer of unique) {
@@ -218,7 +220,7 @@ export function mainScreen({ el, params, nav, entry }) {
   function toShelves({ animated }) {
     if (shelves) return;
     const cards = [...selectionGrid.querySelectorAll(':scope > .ocard')];
-    shelves = buildShelves({ catalog, cards, scratches, promos: catalog.promos.map((p) => promoCard(p)), goods: WITH_GOODS.includes(scenario), custom: feedSetup, configurable: configurableFeed, onLink: () => nav.push('/favorites') });
+    shelves = buildShelves({ catalog, cards, scratches, promos: catalog.promos.map((p) => promoCard(p)), goods: WITH_GOODS.includes(scenario), custom: feedSetup, configurable: configurableFeed, leadOfferId: configurableFeed && feedSetup?.weights.auto === 100 ? FUEL_OFFER_ID : null, onLink: () => nav.push('/favorites') });
     const swap = () => {
       selection.classList.add('is-shelves');
       selection.replaceChildren(shelves);
@@ -238,6 +240,15 @@ export function mainScreen({ el, params, nav, entry }) {
   }
   // лента полками во всех сценариях сразу — в 03 тур проходит уже по ней
   toShelves({ animated: false });
+  if (configurableFeed && feedSetup?.offerImages !== false) {
+    const tile = selection.querySelector(`[data-offer="${FUEL_OFFER_ID}"] .ocard-tile`);
+    if (tile) cleanups.push(mountLiquidFill(tile, {
+      level: 0.5,
+      duration: 5000,
+      viewport: el,
+      obstruction: document.querySelector('.appbar'),
+    }));
+  }
   // лента 07: зелёные галочки «просмотрено» на офферах при скролле, как после тура
   if (scenario === 's7') requestAnimationFrame(() => startViewMarks(el));
   cleanups.push(() => shelves?.destroy());

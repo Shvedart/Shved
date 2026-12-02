@@ -27,6 +27,7 @@ export const INTENTS = [
   { id: 'care', label: 'Уход и продукты', weights: { beauty: 40, food: 40, clothes: 15, home: 5 } },
   { id: 'pets', label: 'Питомцы и дом', weights: { pets: 50, food: 25, home: 20, kids: 5 } },
   { id: 'tech', label: 'Техника и поездки', weights: { electronics: 40, travel: 40, clothes: 20 } },
+  { id: 'auto', label: 'Авто', weights: { auto: 100 } },
   { id: 'family', label: 'Семья с детьми', weights: { food: 40, kids: 40, clothes: 20 } },
 ];
 
