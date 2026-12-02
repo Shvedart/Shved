@@ -681,9 +681,9 @@ function giftShelf({ catalog, setup }) {
 }
 
 const AUTO = [
-  { name: 'Lada Vesta', support: true, oldPrice: 1781000, discount: 200000, price: 1581000, credit: 25179, img: 'assets/img/auto/lada-vesta.webp' },
-  { name: 'Jetour X90 Plus', oldPrice: 4211000, discount: 251000, price: 3960000, credit: 63789, img: 'assets/img/auto/jetour-x90-plus.webp' },
-  { name: 'Belgee X70', price: 2579990, credit: 41089, img: 'assets/img/auto/belgee-x70.webp' },
+  { name: 'Lada Vesta', logo: 'assets/img/auto/lada-logo.svg', oldPrice: 1781000, discount: 200000, price: 1581000, img: 'assets/img/auto/lada-vesta.webp' },
+  { name: 'Jetour X90 Plus', oldPrice: 4211000, discount: 251000, price: 3960000, img: 'assets/img/auto/jetour-x90-plus.webp' },
+  { name: 'Belgee X70', price: 2579990, img: 'assets/img/auto/belgee-x70.webp' },
 ];
 
 // Пример прошлой операции для сценария 07.
@@ -834,11 +834,68 @@ function balanceColumns(m, heights, items = masonryItems(m)) {
   return bestD;
 }
 
-function customParts({ catalog, byOffer, promos, scratches: allScratches = [], extras = [], setup, onLink, firstBanner, matchGoodsShare, redeemSwitch, leadOfferId }) {
+// Ровная лента 07: четыре ряда карточек перед каждой широкой полкой.
+function arrangeFlatFeed(items, specials, banners, scratches, placeLead) {
+  const goods = [];
+  const offers = [];
+  const categoryOnly = [];
+  for (const card of items) {
+    if (card.dataset.only) categoryOnly.push(card);
+    else if (card.classList.contains('goods')) goods.push(card);
+    else offers.push(card);
+  }
+  placeLead(offers);
+  const blocks = [];
+  let group = 0;
+  let oi = 0;
+  let gi = 0;
+  let si = 0;
+  while (banners.length && goods.length - gi >= 2 && (!specials.length || group < specials.length)) {
+    const scratch = (group + 1) % 3 === 0 ? scratches[si] : null;
+    const offerCount = scratch ? 4 : 5;
+    if (offers.length - oi < offerCount) break;
+    const cards = offers.slice(oi, oi + offerCount);
+    oi += offerCount;
+    const ad = bannerCard(banners[group % banners.length]);
+    const adSlot = (group * 5 + 2) % 6;
+    if (scratch) {
+      scratch.dataset.cat = cards.at(-1).dataset.cat;
+      si++;
+      const scratchSlot = (adSlot + 4 + si % 2) % 6;
+      cards.splice(Math.min(scratchSlot, adSlot), 0, scratchSlot < adSlot ? scratch : ad);
+      cards.splice(Math.max(scratchSlot, adSlot), 0, scratchSlot < adSlot ? ad : scratch);
+    } else {
+      cards.splice(adSlot, 0, ad);
+    }
+    const goodsRow = (group + 1) % 4;
+    cards.splice(goodsRow * 2, 0, goods[gi++], goods[gi++]);
+    blocks.push(...cards);
+    const shelf = specials[group++]?.el;
+    if (shelf) {
+      shelf.classList.add('is-special');
+      blocks.push(shelf);
+    }
+  }
+  // Широкая полка остаётся в ленте, даже если на неё не хватило полной группы.
+  for (const { el } of specials.slice(group)) {
+    el.classList.add('is-special');
+    blocks.push(el);
+  }
+  const remaining = group ? [...offers.slice(oi), ...goods.slice(gi)] : items.filter((card) => !card.dataset.only);
+  if (group) for (const card of remaining) card.dataset.only = card.dataset.cat;
+  else placeLead(remaining);
+  return [...blocks, ...remaining, ...categoryOnly];
+}
+
+function customParts({ catalog, byOffer, promos, scratches: allScratches = [], extras = [], setup, onLink, firstBanner, matchGoodsShare, redeemSwitch, leadOfferId, groupedFlat }) {
   // стирашек в ленте 07 вдвое меньше (из 5 — 3); лишние убираем со страницы
   const scratches = allScratches.slice(0, Math.round(allScratches.length / 2));
   allScratches.slice(scratches.length).forEach((sc) => sc.remove());
   const specials = customSpecials({ catalog, setup, extras, onLink, redeemSwitch });
+  if (groupedFlat && setup.weights.auto === 100) {
+    const autoIndex = specials.findIndex(({ el }) => el.classList.contains('auto-shelf'));
+    if (autoIndex > 0) specials.unshift(...specials.splice(autoIndex, 1));
+  }
   const usedOffers = new Set();
   const usedPromos = new Set();
   const lead = leadOfferId ? byOffer.get(leadOfferId) : null;
@@ -1002,59 +1059,64 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
     const tailOrder = interleave(Object.fromEntries(Object.entries(plan).map(([c, { tail }]) => [c, tail.length])));
     const tailTaken = {};
     items.push(...tailOrder.map((c) => plan[c].tail[(tailTaken[c] = (tailTaken[c] || 0) + 1) - 1]));
-    // стирашки — на место офферов и промокодов, равномерно по ленте; у каждой своя категория
-    // (того оффера, чьё место она заняла), чтобы в отфильтрованной ленте была максимум одна
-    const offerIdx = items.map((x, i) => (x === lead || x.classList.contains('goods') ? -1 : i)).filter((i) => i >= 0);
-    const stepI = offerIdx.length / (scratches.length + 1);
-    const scratchCats = new Set();
-    scratches.forEach((sc, i) => {
-      let k = Math.min(offerIdx.length - 1, Math.round(stepI * (i + 1)));
-      while (k < offerIdx.length - 1 && scratchCats.has(items[offerIdx[k]].dataset.cat)) k++;
-      const at = offerIdx[k];
-      if (at == null || scratchCats.has(items[at].dataset.cat)) return sc.remove();
-      scratchCats.add(items[at].dataset.cat);
-      sc.dataset.cat = items[at].dataset.cat;
-      // Оффер под стирашкой остаётся доступен при выборе его категории.
-      const replaced = items[at];
-      replaced.dataset.only = replaced.dataset.cat;
-      items.push(replaced);
-      items[at] = sc;
-    });
-    // рекламные баннеры — между карточками, равномерно по ленте (карточки не заменяют)
-    const banners = pickBanners(catalog, setup).filter((b) => b.id !== firstBanner?.id).slice(0, Math.floor(items.length / BANNER_EVERY));
-    const stepB = items.length / (banners.length + 1);
-    banners.forEach((b, i) => items.splice(Math.round(stepB * (i + 1)) + i, 0, bannerCard(b)));
-    if (firstBanner) items.splice(1, 0, bannerCard(firstBanner));
-    placeLead(items);
-    if (lead && items.includes(lead)) lead.dataset.keepFeedOrder = '';
-    // остальное по категориям — в самый конец (во всей ленте скрыто, места не занимает)
-    items.push(...Object.values(rest).flat());
     const aligned = setup.bigGoods || setup.mode === 'flat';
-    if (aligned) items = pairUp(items);
-    // путешествия, афиша, доставка — отдельными блоками во всю ширину; в ровной сетке — только после
-    // целого ряда (колонки над блоком выравнивает balanceFeed уже по настоящим высотам).
-    // Место — доля видимой ленты: скрытое «только для категории» в конце не считается
-    const base = items.filter((item) => !item.dataset.only).length;
-    let previousEnd = 0;
-    let visibleBefore = 0;
-    for (const special of specials) {
-      const desired = Math.round(base * special.at);
-      let at = previousEnd;
-      let rowLength = 0;
-      while (at < items.length && (visibleBefore < desired || (aligned && rowLength % 2 !== 0))) {
-        const card = items[at++];
-        if (card.dataset.only) continue;
-        visibleBefore++;
-        rowLength = card.classList.contains('is-big') ? 0 : rowLength + 1;
+    if (groupedFlat) {
+      items = arrangeFlatFeed(items, specials, pickBanners(catalog, setup), scratches, placeLead);
+      items.push(...Object.values(rest).flat());
+    } else {
+      // стирашки — на место офферов и промокодов, равномерно по ленте; у каждой своя категория
+      // (того оффера, чьё место она заняла), чтобы в отфильтрованной ленте была максимум одна
+      const offerIdx = items.map((x, i) => (x === lead || x.classList.contains('goods') ? -1 : i)).filter((i) => i >= 0);
+      const stepI = offerIdx.length / (scratches.length + 1);
+      const scratchCats = new Set();
+      scratches.forEach((sc, i) => {
+        let k = Math.min(offerIdx.length - 1, Math.round(stepI * (i + 1)));
+        while (k < offerIdx.length - 1 && scratchCats.has(items[offerIdx[k]].dataset.cat)) k++;
+        const at = offerIdx[k];
+        if (at == null || scratchCats.has(items[at].dataset.cat)) return sc.remove();
+        scratchCats.add(items[at].dataset.cat);
+        sc.dataset.cat = items[at].dataset.cat;
+        // Оффер под стирашкой остаётся доступен при выборе его категории.
+        const replaced = items[at];
+        replaced.dataset.only = replaced.dataset.cat;
+        items.push(replaced);
+        items[at] = sc;
+      });
+      // рекламные баннеры — между карточками, равномерно по ленте (карточки не заменяют)
+      const banners = pickBanners(catalog, setup).filter((b) => b.id !== firstBanner?.id).slice(0, Math.floor(items.length / BANNER_EVERY));
+      const stepB = items.length / (banners.length + 1);
+      banners.forEach((b, i) => items.splice(Math.round(stepB * (i + 1)) + i, 0, bannerCard(b)));
+      if (firstBanner) items.splice(1, 0, bannerCard(firstBanner));
+      placeLead(items);
+      if (lead && items.includes(lead)) lead.dataset.keepFeedOrder = '';
+      // остальное по категориям — в самый конец (во всей ленте скрыто, места не занимает)
+      items.push(...Object.values(rest).flat());
+      if (aligned) items = pairUp(items);
+      // путешествия, афиша, доставка — отдельными блоками во всю ширину; в ровной сетке — только после
+      // целого ряда (колонки над блоком выравнивает balanceFeed уже по настоящим высотам).
+      // Место — доля видимой ленты: скрытое «только для категории» в конце не считается
+      const base = items.filter((item) => !item.dataset.only).length;
+      let previousEnd = 0;
+      let visibleBefore = 0;
+      for (const special of specials) {
+        const desired = Math.round(base * special.at);
+        let at = previousEnd;
+        let rowLength = 0;
+        while (at < items.length && (visibleBefore < desired || (aligned && rowLength % 2 !== 0))) {
+          const card = items[at++];
+          if (card.dataset.only) continue;
+          visibleBefore++;
+          rowLength = card.classList.contains('is-big') ? 0 : rowLength + 1;
+        }
+        // Если в конце осталась одиночная карточка, полка встаёт перед ней.
+        if (aligned && rowLength % 2 !== 0) {
+          do { at--; } while (at > previousEnd && items[at].dataset.only);
+          visibleBefore--;
+        }
+        special.el.classList.add('is-special');
+        items.splice(at, 0, special.el);
+        previousEnd = at + 1;
       }
-      // Если в конце осталась одиночная карточка, полка встаёт перед ней.
-      if (aligned && rowLength % 2 !== 0) {
-        do { at--; } while (at > previousEnd && items[at].dataset.only);
-        visibleBefore--;
-      }
-      special.el.classList.add('is-special');
-      items.splice(at, 0, special.el);
-      previousEnd = at + 1;
     }
     // как Pinterest: две независимые колонки, карточки по очереди слева и справа —
     // разная высота офферов и товаров даёт неровные ряды, порядок чтения сохраняется
@@ -1094,6 +1156,12 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
     // между блоками, во всей ленте — как при первой раскладке
     const flatGrids = setup.mode === 'flat' ? blocks.filter((b) => b.classList.contains('grid')) : [];
     const flatOriginal = new Map(flatGrids.map((g) => [g, [...g.children]]));
+    if (groupedFlat) {
+      for (const [grid, cards] of flatOriginal) grid.hidden = cards.every((card) => card.hidden);
+      for (let i = extras.length - 1; i >= 0; i--) {
+        if (!section.contains(extras[i])) extras.splice(i, 1);
+      }
+    }
     section.rebalance = (all) => {
       if (setup.mode === 'flat') {
         for (const [grid, cards] of flatOriginal) {
@@ -1284,7 +1352,11 @@ export function buildShelves({ catalog, cards, scratches, promos = [], goods = f
   const extras = [];
   const parts = [];
   const afterTravel = [];
-  if (custom) parts.push(...customParts({ catalog, byOffer, promos: promoPool, scratches, extras, setup: custom, onLink, firstBanner, matchGoodsShare, redeemSwitch: !externalControls, leadOfferId }));
+  if (custom) {
+    const groupedFlat = configurable && !externalControls && custom.mode === 'flat';
+    const setup = groupedFlat ? { ...custom, goods: 25, bigGoods: false } : custom;
+    parts.push(...customParts({ catalog, byOffer, promos: promoPool, scratches, extras, setup, onLink, firstBanner, matchGoodsShare, redeemSwitch: !externalControls, leadOfferId, groupedFlat }));
+  }
   else {
     LAYOUT.forEach((s, i) => {
       if (s.kind === 'promos') {

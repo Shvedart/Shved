@@ -62,13 +62,13 @@ export function applyCardLook(node, setup) {
   node.classList.toggle('name-1', setup?.nameLines !== 2);
 }
 
-// по умолчанию: сплошная лента, 20% товаров, название бренда в две строки, у карточки товара только
+// по умолчанию: ровная лента с обычными полками, название бренда в две строки, у карточки товара только
 // описание, доли категорий — интент «Уход и продукты»
 export function defaultSetup(ids) {
   const weights = intentWeights(INTENTS[0], ids);
   return {
-    mode: 'mixed', goods: 20, goodsNetPrice: false, goodsCover: false, bigGoods: false, tinted: false, offerImages: true, offerPicture: true, random: false, delivery: true, hideGrocery: true, moderated: true,
-    nameLines: 2, viewMarks: false, coloredShelves: true,
+    mode: 'flat', goods: 20, goodsNetPrice: false, goodsCover: false, bigGoods: false, tinted: false, offerImages: true, offerPicture: true, random: false, delivery: true, hideGrocery: true, moderated: true,
+    nameLines: 2, viewMarks: false, coloredShelves: false,
     goodsShow: { old: true, brand: false, desc: true, shop: false, verified: true },
     weights, locked: ids.filter((id) => weights[id] > 0),
   };

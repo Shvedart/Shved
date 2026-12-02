@@ -1,5 +1,5 @@
 {
-  "priorityBrands": ["Самокат", "Пятёрочка", "Перекрёсток", "Магнит", "Лента", "Яндекс", "ВкусВилл", "Ашан", "Купер", "Бургер Кинг", "Додо", "Ozon", "Wildberries", "Lamoda", "Спортмастер", "Детский мир", "М.Видео", "Ситилинк", "Эльдорадо", "Лэтуаль", "Золотое Яблоко", "Подружка", "SOKOLOV", "SUNLIGHT", "Лемана", "METRO", "Т-Путешеств", "Т-Банк", "Мегамаркет", "СберЗдоровье", "ИНВИТРО", "Polaris", "Kitfort"],
+  "priorityBrands": ["Самокат", "Пятёрочка", "Перекрёсток", "Мандарины в Перекрёстке", "Магнит", "Лента", "Яндекс", "ВкусВилл", "Ашан", "Купер", "Бургер Кинг", "Додо", "Ozon", "Wildberries", "Lamoda", "Спортмастер", "Детский мир", "М.Видео", "Ситилинк", "Эльдорадо", "Лэтуаль", "Золотое Яблоко", "Подружка", "SOKOLOV", "SUNLIGHT", "Лемана", "METRO", "Т-Путешеств", "Т-Банк", "Мегамаркет", "СберЗдоровье", "ИНВИТРО", "Polaris", "Kitfort"],
   "today": "2025-11-01",
   "month": { "name": "ноябрь", "title": "В ноябре" },
   "hiddenGoods": ["product-089", "product-099", "product-406"],
@@ -9,7 +9,7 @@
     "lenta": { "name": "Лента", "namePrep": "Ленте", "match": ["Лента Доставка", "Гипер Лента в Городе"] },
     "lavka": { "name": "Яндекс Лавка", "namePrep": "Яндекс Лавке", "match": ["Яндекс Лавка"] },
     "pyaterochka": { "name": "Пятёрочка", "namePrep": "Пятёрочке", "match": ["Пятёрочка Доставка", "Пятёрочка в Т-Банке"] },
-    "perekrestok": { "name": "Перекрёсток", "namePrep": "Перекрёстке", "match": ["Перекрёсток"] },
+    "perekrestok": { "name": "Перекрёсток", "namePrep": "Перекрёстке", "match": ["Перекрёсток", "Мандарины в Перекрёстке"] },
     "magnit": { "name": "Магнит", "namePrep": "Магните", "match": ["Магнит Доставка", "Магнит"] },
     "auchan": { "name": "Ашан", "namePrep": "Ашане", "match": ["Ашан"] },
     "tasty": { "name": "Tasty Coffee", "match": ["Tasty Coffee", "Дрип-пакеты Tasty Coffee"] },
@@ -28,6 +28,22 @@
     "city-shopping": { "name": "Шопинг в Городе", "match": ["Шопинг в Городе"] }
   },
   "extraOffers": [
+    {
+      "categoryId": "food",
+      "afterId": "offer-033",
+      "offer": {
+        "id": "offer-perekrestok-mandarins",
+        "name": "Мандарины в Перекрёстке",
+        "description": "На мандарины",
+        "cashback": "30%",
+        "condition": "На покупку мандаринов",
+        "image": "assets/video/perekrestok-mandarins.webp",
+        "video": "assets/video/perekrestok-mandarins.mp4",
+        "logo": "https://ms-static-images.t-static-online.com/partner-5897-image280-23b389f7.png",
+        "backgroundColor": "#F5F3EF",
+        "textColor": "#000000"
+      }
+    },
     {
       "categoryId": "auto",
       "offer": {

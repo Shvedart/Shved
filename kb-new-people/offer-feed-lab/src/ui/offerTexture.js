@@ -6,7 +6,7 @@ export async function offerTexture(tile, content) {
   const surface = document.createElement('canvas');
   surface.width = Math.round(width * 2);
   surface.height = Math.round(height * 2);
-  const ctx = surface.getContext('2d');
+  const ctx = surface.getContext('2d', { alpha: false, colorSpace: 'srgb' });
   ctx.scale(2, 2);
 
   const palette = getComputedStyle(tile);

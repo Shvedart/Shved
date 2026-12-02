@@ -212,12 +212,22 @@ const CAT_TINT = {
   travel: 'orange', food: 'green', health: 'grey', fun: 'pink', telecom: 'yellow',
 };
 
-export function offerCard(offer, { size = 'm', onOpen, locked = false, lockLabel = '' } = {}) {
+export function offerCard(offer, { size = 'm', onOpen, locked = false, lockLabel = '', video = false } = {}) {
   const brand = app.catalog.getBrand(offer.brandId);
   const open = onOpen || (() => app.nav.push(`/offer/${offer.id}`));
   const tint = CAT_TINT[offer.categoryId];
-  const tile = h('div', { class: 'ocard-tile', dataset: tint ? { tint } : {} },
-    img(offer.image, { cls: 'ocard-image', alt: '' }),
+  const clip = video && offer.video ? h('video', {
+    class: 'ocard-image ocard-video',
+    dataset: { offerVideo: offer.video },
+    poster: offer.image,
+    muted: true,
+    playsinline: true,
+    preload: 'none',
+    'aria-hidden': 'true',
+  }) : null;
+  if (clip) clip.muted = true;
+  const tile = h('div', { class: `ocard-tile${clip ? ' has-offer-video' : ''}`, dataset: tint ? { tint } : {} },
+    clip || img(offer.image, { cls: 'ocard-image', alt: '' }),
     h('div', { class: 'ocard-head' },
       // корона видна только в карточке без картинки (лента 07): там она стоит вместо слова «Кэшбэк»
       h('div', { class: 'ocard-value' }, h('span', { class: 'ocard-crown', 'aria-hidden': 'true' }, icon('crown', { size: 22 })), fmt.cardValue(offer)),

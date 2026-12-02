@@ -20,7 +20,7 @@ export function setupScreen({ el, params, nav }) {
   const modes = [
     { id: 'shelves', label: 'Полками', hint: 'Подборки с заголовками: офферы и товары своими полками' },
     { id: 'mixed', label: 'Сплошная', hint: 'Без заголовков: офферы и товары вперемешку, рядом друг с другом' },
-    { id: 'flat', label: 'Ровная', hint: 'Без заголовков: по две карточки в ряд, с одинаковым началом каждого ряда' },
+    { id: 'flat', label: 'Ровная', hint: 'Восемь карточек между полками: два товара, одна реклама и стирашка в каждой третьей группе' },
   ];
   const modeHint = h('p', { class: 'setup-hint' });
   // анимации вида ленты из квадратиков над переключателем (стили .anim-mode в screens.css), по одной над вариантом:
@@ -55,6 +55,7 @@ export function setupScreen({ el, params, nav }) {
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-checked', String(on));
     }
+    goodsMix.hidden = setup.mode === 'flat';
     modeHint.textContent = modes.find((m) => m.id === setup.mode).hint;
     for (const a of modeAnims) a.classList.toggle('is-on', a.dataset.mode === setup.mode);
   }
@@ -384,13 +385,14 @@ export function setupScreen({ el, params, nav }) {
     },
   });
 
+  const goodsMix = h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Товары или офферы'), goods, goodsHint, big);
   el.append(
     h('div', { class: 'setup-inner' },
       h('h1', { class: 'setup-title' }, 'Соберите ленту под себя'),
       h('p', { class: 'setup-sub' }, 'Как показывать предложения и чего в ленте должно быть больше'),
       h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Вид ленты'), modePics, seg, modeHint, offerPreview, logo, pic, lookHint, tint, pics, offerPicture, nameLines, viewMarks),
       h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Что попадает в ленту'), random, delivery, coloredShelves, GROCERY_CARDS ? grocery : null),
-      h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Товары или офферы'), goods, goodsHint, big),
+      goodsMix,
       h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Карточка товара'), goodsPreview, netPrice, cover, moderated, goodsParts),
       h('section', { class: 'setup-block' },
         h('div', { class: 'setup-block-head' }, h('h2', { class: 'setup-block-title' }, 'Чего показывать больше'), reset),

@@ -1,9 +1,9 @@
-const VERSION = 'kb-offer-feed-lab-v29';
+const VERSION = 'kb-offer-feed-lab-v36';
 const SHELL = [
   './', 'index.html', 'styles/tokens.css', 'styles/feed.css', 'styles/liquid.css',
   'src/main.js', 'src/core/dom.js', 'src/core/motion.js', 'src/domain/catalog.js',
   'src/ui/offerCard.js', 'src/ui/favorites.js',
-  'src/ui/liquidFill.js', 'src/ui/waterOptics.js', 'src/ui/offerTexture.js',
+  'src/ui/liquidFill.js', 'src/ui/offerTexture.js',
   'assets/vendor/mount.js', 'assets/vendor/mount.css', 'assets/img/fuel.svg', 'assets/img/fuel-nozzle.webp',
   'cashback-web.json', 'data/overrides.json',
   'assets/icons/heart-outline.svg', 'assets/icons/heart-filled.svg',

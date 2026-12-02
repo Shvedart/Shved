@@ -3,7 +3,7 @@
 // и «События для вас» — карусель афиши с параллаксом, закольцованная.
 // Логика и геометрия сохранены; вместо window-скролла — скролл страницы прототипа.
 
-import { h, button, img, icon } from '../core/dom.js';
+import { h, button, img } from '../core/dom.js';
 import { toast } from './toast.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -66,22 +66,23 @@ export function autoShelf({ items }) {
   const all = button({ class: 'fc-all-link' }, 'Все');
   all.addEventListener('click', () => toast('Каталог автомобилей откроется в приложении'));
   const cards = items.map((car) => {
-    const open = button({ class: 'auto-open', 'aria-label': `${car.name}. ${money(car.price)}. Кредит от ${money(car.credit)} в месяц` });
+    const open = button({ class: 'auto-open', 'aria-label': `${car.name}. ${money(car.price)}` });
     return h('div', { class: 'fc-snap' },
       h('article', { class: 'fc-hero-card fc-par-box auto-card' },
         img(car.img, { alt: car.name }),
         h('div', { class: 'fc-shade' }),
-        car.support ? h('div', { class: 'auto-support' }, 'Господдержка') : null,
+        h('div', { class: 'auto-model', 'aria-hidden': 'true' },
+          car.logo ? img(car.logo, { alt: '', lazy: false }) : null, car.name),
         h('div', { class: 'auto-content' },
-          h('div', { class: 'auto-name' }, car.name),
           car.oldPrice ? h('div', { class: 'auto-discount-row' },
             h('s', { class: 'auto-old' }, money(car.oldPrice)),
-            h('span', { class: 'auto-discount' }, icon('coupon', { size: 12 }), `−${money(car.discount)}`)) : null,
-          h('div', { class: 'auto-price-row' }, h('b', { class: 'auto-price' }, money(car.price)),
-            h('span', { class: 'auto-credit' }, `от\u00a0${money(car.credit)}/мес`))), open));
+            h('span', { class: 'auto-discount' }, `− ${car.discount.toLocaleString('ru-RU')}`)) : null,
+          h('b', { class: 'auto-price' }, money(car.price))), open));
   });
   const section = h('section', { class: 'fc-shelf fc-hero auto-shelf', dataset: { cat: 'auto' } },
-    h('div', { class: 'fc-section-header' }, h('h2', null, 'Новые авто со скидками до\u00a0700\u00a0000\u00a0₽'), all),
+    h('div', { class: 'fc-section-header' },
+      h('div', null, h('h2', null, 'Авто в Т-Банке'),
+        h('p', { class: 'auto-subtitle' }, 'Без наценок и допуслуг')), all),
     h('div', { class: 'fc-scroller fc-scroller--center', dataset: { hero: '', loop: '1' } }, cards));
   // Делегирование сохраняет клики на дубликатах зацикленной ленты.
   section.addEventListener('click', (e) => {

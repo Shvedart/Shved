@@ -13,7 +13,7 @@ const CROWN_SHADE = new Path2D('M19.5176 18.0098C19.4127 18.4054 19.1925 18.7454
 const BRUSH_RADIUS = 10;
 const REVEAL_THRESHOLD = 0.65;
 const DEBRIS_COLORS = ['#b8b8c0', '#c4c4cc', '#d0d0d8', '#c0c0c8', '#d8d8de'];
-const dpr = Math.min(window.devicePixelRatio || 1, 3);
+const foilPixelRatio = () => Math.min(3, Math.max(2, window.devicePixelRatio || 1));
 const fontStack = () => getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim() || 'system-ui, sans-serif';
 
 // Зернистость фольги — одна текстура на все карточки.
@@ -35,6 +35,7 @@ function noiseTexture() {
 }
 
 export function scratchCard({ prize, label = 'Скретч-карточка: сотрите, чтобы открыть подарок', onReveal } = {}) {
+  let dpr = foilPixelRatio();
   const canvas = h('canvas', { class: 'scard-canvas', 'aria-hidden': 'true' });
   const particlesCanvas = h('canvas', { class: 'scard-particles', 'aria-hidden': 'true' });
   const video = h('video', { class: 'scard-prize-logo', src: 'assets/video/scratch-crown.mp4', loop: true, muted: true, playsinline: true, preload: 'auto', 'aria-hidden': 'true' });
@@ -122,6 +123,12 @@ export function scratchCard({ prize, label = 'Скретч-карточка: с�
     }
     ctx.restore();
 
+    // Зерно только на фольге, чтобы текст и корона оставались чёткими.
+    ctx.globalCompositeOperation = 'overlay';
+    ctx.globalAlpha = 0.09;
+    ctx.drawImage(noiseTexture(), 0, 0, w, hgt);
+    ctx.globalAlpha = 1;
+
     // корона и надпись «тут спрятан подарок»
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
@@ -142,17 +149,12 @@ export function scratchCard({ prize, label = 'Скретч-карточка: с�
     ctx.fillStyle = 'rgba(0,0,0,0.48)';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    try { ctx.letterSpacing = '-0.41px'; } catch (_) { /* старый Safari */ }
+    try { ctx.letterSpacing = `${-0.41 * dpr}px`; } catch (_) { /* старый Safari */ }
     ctx.font = `600 ${Math.round(17 * dpr)}px ${font}`;
     ['тут', 'спрятан', 'подарок'].forEach((line, i) => ctx.fillText(line, w / 2, blockY + crownSz + gap + i * lh));
     // подсказка внизу фольги
     ctx.font = `400 ${Math.round(13 * dpr)}px ${font}`;
     ctx.fillText('сотри пальцем', w / 2, hgt - Math.round(32 * dpr));
-
-    ctx.globalCompositeOperation = 'overlay';
-    ctx.globalAlpha = 0.09;
-    ctx.drawImage(noiseTexture(), 0, 0, w, hgt);
-    ctx.globalAlpha = 1;
 
     // стёртое — прозрачно
     ctx.globalCompositeOperation = 'destination-in';
@@ -161,9 +163,10 @@ export function scratchCard({ prize, label = 'Скретч-карточка: с�
   }
 
   function resize() {
-    const rect = zone.getBoundingClientRect();
-    const w = Math.round(rect.width * dpr);
-    const hgt = Math.round(rect.height * dpr);
+    // Размер холста берём из раскладки, чтобы анимация экрана не уменьшала его разрешение.
+    dpr = foilPixelRatio();
+    const w = Math.round(zone.clientWidth * dpr);
+    const hgt = Math.round(zone.clientHeight * dpr);
     // iOS шлёт resize при скролле (панель браузера), размер карточки не меняется — пропускаем
     if (!w || !hgt || (canvas.width === w && canvas.height === hgt)) return;
     canvas.width = mask.width = particlesCanvas.width = w;

@@ -1,10 +1,12 @@
 // Service worker: оболочка приложения доступна офлайн, картинки партнёров кешируются по мере просмотра.
-const VERSION = 'kb-np-v461';
+const VERSION = 'kb-np-v481';
 const SHELL = [
   './',
+  'assets/video/perekrestok-mandarins.mp4',
+  'assets/video/perekrestok-mandarins.webp',
+  'src/ui/offerVideo.js',
   'offer-feed-lab/styles/liquid.css',
   'offer-feed-lab/src/ui/liquidFill.js',
-  'offer-feed-lab/src/ui/waterOptics.js',
   'offer-feed-lab/src/ui/offerTexture.js',
   'offer-feed-lab/src/core/dom.js',
   'offer-feed-lab/assets/vendor/mount.js',
@@ -40,6 +42,7 @@ const SHELL = [
   'assets/icons/city-search.svg',
   'assets/icons/city-shield.svg',
   'assets/img/auto/lada-vesta.webp',
+  'assets/img/auto/lada-logo.svg',
   'assets/img/auto/jetour-x90-plus.webp',
   'assets/img/auto/belgee-x70.webp',
   'index.html',

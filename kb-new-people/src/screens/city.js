@@ -32,6 +32,7 @@ export function cityScreen({ el, nav, params }) {
   const setup = {
     ...defaultSetup([]),
     mode: 'flat',
+    coloredShelves: true,
     goods: 90,
     weights: { electronics: 86, home: 8, food: 4, travel: 1, fun: 1 },
   };

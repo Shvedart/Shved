@@ -277,6 +277,7 @@ function normalizeOffer(o, categoryId, brandId, today) {
     // для сортировки: проценты сравниваем между собой, баллы и фиксированные суммы — ниже
     rank: type === 'cashback' ? value : value / 1000,
     image: o.image,
+    video: o.video,
     background: o.background,
     logo: o.logo,
     bgColor: o.backgroundColor || '#f0f0f0',

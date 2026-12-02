@@ -8,7 +8,7 @@
     linear-gradient(147deg, var(--water-bg-light) 2%, var(--water-bg-base) 48%, var(--water-bg-deep) 100%);
 }
 
-.liquid-content, .liquid-water, .liquid-surface, .liquid-optics {
+.liquid-content, .liquid-surface {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -22,14 +22,9 @@
   padding: var(--sp-3);
 }
 
-.liquid-water {
-  background:
-    radial-gradient(ellipse at 32% 100%, #d2f9ff8c, transparent 70%),
-    linear-gradient(164deg, #d8f8ff66, #149fe530 66%, #0075c359);
-}
-
-.liquid-surface, .liquid-water, .liquid-optics {
+.liquid-surface {
   pointer-events: none;
+  z-index: 1;
 }
 
 .liquid-wave {
@@ -51,10 +46,6 @@
   max-width: 62%;
 }
 
-.has-water-optics .liquid-wave {
-  opacity: 0;
-}
-
 .liquid-blob {
   position: absolute;
   inset: 0;
@@ -66,21 +57,12 @@
   opacity: 1;
 }
 
+.has-liquid > .liquid-content:not(.liquid-submerged) {
+  clip-path: inset(0 0 calc(100% - var(--submerged-line, 100%)) 0);
+}
+
 .liquid-submerged {
-  display: none;
-}
-
-.has-water-blob > .liquid-content:not(.liquid-submerged) {
-  clip-path: inset(0 0 calc(100% - var(--submerged-line, 100%)) 0) !important;
-}
-
-.has-water-blob > .liquid-submerged {
-  display: flex;
   clip-path: inset(var(--submerged-line, 100%) 0 0);
-}
-
-.has-water-blob .liquid-water {
-  display: none;
 }
 
 .has-water-blob .liquid-wave {

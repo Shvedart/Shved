@@ -76,7 +76,7 @@ const SDF = {
     float t = uTime;
     float n = sin(q.x + t * 1.1) * sin(q.y * 1.15 - t * 0.9) * sin(q.z * 0.95 + t * 0.8);
     n += 0.45 * sin(q.x * 1.6 - t * 0.6 + q.z) * sin(q.y * 1.9 + t * 1.2 + q.x * 0.5);
-    float ripple = uWaterFill > 0.5 ? 0.012 : 0.085;
+    float ripple = uWaterFill > 0.5 ? 0.032 : 0.085;
     return (length(p) - 0.92 - ripple * n) * 0.78;
   }`,
   cube: `{
@@ -216,14 +216,15 @@ vec4 frosted(vec2 w, vec2 gx, vec2 gy) {
 
 vec3 studio(vec3 d) {
   vec2 a = vec2(atan(d.x, d.z), d.y);
-  float key = smoothstep(0.42, 0.22, abs(a.x + 0.62)) * smoothstep(0.3, 0.12, abs(a.y - 0.5));
-  float strip = smoothstep(0.12, 0.05, abs(a.x - 0.95)) * smoothstep(0.8, 0.35, abs(a.y - 0.05));
+  float key = (1.0 - smoothstep(0.22, 0.42, abs(a.x + 0.62))) * (1.0 - smoothstep(0.12, 0.3, abs(a.y - 0.5)));
+  float strip = (1.0 - smoothstep(0.05, 0.12, abs(a.x - 0.95))) * (1.0 - smoothstep(0.35, 0.8, abs(a.y - 0.05)));
   float dome = smoothstep(0.0, 1.0, d.z) * 0.04;
   return vec3(18.0) * key + vec3(8.0) * strip + vec3(dome);
 }
 
 vec4 light(vec3 d, float weight) {
   vec3 c = studio(d) * weight;
+  if (uWaterFill > 0.5) c *= 0.50 / (1.0 + 0.55 * max(c.r, max(c.g, c.b)));
   float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0);
   return vec4(min(c, vec3(a)), a);
 }
@@ -387,7 +388,7 @@ void traceInterior(inout Trace tr, vec3 rd, float eps) {
 }
 
 float bandOf(float cosi, float scatter) {
-  return max(smoothstep(0.42, 0.12, cosi), smoothstep(0.06, 0.24, scatter));
+  return max(1.0 - smoothstep(0.12, 0.42, cosi), smoothstep(0.06, 0.24, scatter));
 }
 
 vec4 shadeTrace(Trace tr, vec3 rd, vec4 background, vec4 tone, vec2 w, vec2 tx, vec2 ty, vec2 rx, vec2 ry) {
@@ -474,7 +475,10 @@ void main() {
   if (uWaterFill > 0.5) {
     // В глубине возвращаем исходную иллюстрацию без отдельного оттенка воды.
     float depth = uWaterline - w.y;
-    color *= tr.mode < 0.5 ? 0.0 : 1.0 - smoothstep(10.0, 28.0, depth);
+    color.a = clamp(color.a, 0.0, 1.0);
+    color.rgb = clamp(color.rgb, vec3(0.0), vec3(color.a));
+    float onset = smoothstep(0.0, 4.0, uWaterline);
+    color *= tr.mode < 0.5 ? 0.0 : onset * (1.0 - smoothstep(10.0, 28.0, depth));
   }
   fragColor = color;
 }`;
@@ -657,7 +661,10 @@ const FluidGlass = ({
       stencil: false,
       powerPreference: 'high-performance'
     });
-    if (!gl) return;
+    if (!gl) {
+      settingsRef.current.waterFill?.onUnavailable?.();
+      return;
+    }
     const parallel = gl.getExtension('KHR_parallel_shader_compile');
     const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
     const programs = new Map();
@@ -872,6 +879,7 @@ const FluidGlass = ({
           media.ready = true;
           wake();
         };
+        image.onerror = () => settingsRef.current.waterFill?.onUnavailable?.();
         image.src = s.src;
         media.image = image;
       }
@@ -1104,7 +1112,10 @@ const FluidGlass = ({
       const key = morph.t < 1 ? `${morph.from}>${morph.to}` : `${morph.to}>${morph.to}`;
       const entry = request(key);
       if (ready(entry)) current = entry;
-      else busy = true;
+      else if (entry.failed && s.waterFill) {
+        s.waterFill.onUnavailable?.();
+        return;
+      } else busy = true;
       if (current) {
         if (presence < 1) {
           presence = Math.min(1, presence + dt / 0.5);
@@ -1186,8 +1197,7 @@ const FluidGlass = ({
       if (filling) {
         const z = 7.2 / unit;
         combined.set([1 / unit, 0, 0, 0, 1 / unit, 0, 0, 0, z]);
-        if (!fillReady) fillElapsed = filling.startAt?.() ?? 0;
-        else if (filling.canAdvance?.() !== false) fillElapsed += dt * 1000;
+        if (fillReady && filling.canAdvance?.() !== false) fillElapsed += dt * 1000;
       }
       const focal = Math.max(view.width, view.height) * (filling ? 5 : 1.6);
       const height = unit * (filling ? 0.13 : 0.35 + s.elevation);
@@ -1372,6 +1382,7 @@ const FluidGlass = ({
     const onLost = event => {
       event.preventDefault();
       lost = true;
+      settingsRef.current.waterFill?.onUnavailable?.();
       cancelAnimationFrame(raf);
       raf = 0;
     };

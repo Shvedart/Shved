@@ -1918,3 +1918,29 @@ img.is-broken {
 .no-view-marks .ocard .counted { display: none; }
 
 .hide-offer-picture .ocard-image { visibility: hidden; }
+
+.ocard-tile.has-offer-video {
+  isolation: isolate;
+}
+
+.ocard .ocard-video {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-position: center;
+}
+
+.has-offer-video::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #fff8, transparent 56%);
+  pointer-events: none;
+}
+
+.has-offer-video .ocard-head,
+.has-offer-video .ocard-logo {
+  z-index: 2;
+}

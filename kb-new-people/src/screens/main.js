@@ -13,6 +13,7 @@ import { startTour, startViewMarks, stopViewMarks } from './tour.js';
 import { applyCardLook, defaultSetup, setupCategories } from '../domain/feedSetup.js';
 import { openSheet } from '../ui/sheet.js';
 import { watchGoodsChanges } from '../ui/goodsChange.js';
+import { mountOfferVideo } from '../ui/offerVideo.js';
 import { app } from '../app.js';
 import { mountLiquidFill } from '../../offer-feed-lab/src/ui/liquidFill.js';
 
@@ -27,8 +28,9 @@ export function mainScreen({ el, params, nav, entry }) {
   const scenario = params.s;
   const { catalog } = app;
   const configurableFeed = scenario === 's7';
-  const feedSetup = configurableFeed ? store.state.feedSetup
-    : scenario === 's2' ? { ...defaultSetup(setupCategories(catalog).map((c) => c.id)), mode: 'flat', coloredShelves: false } : null;
+  const feedSetup = configurableFeed || scenario === 's2'
+    ? (configurableFeed && store.state.feedSetup) || defaultSetup(setupCategories(catalog).map((c) => c.id))
+    : null;
   const cfg = catalog.config.main;
   const intro = app.flags.introFor === scenario;
   delete app.flags.introFor;
@@ -176,7 +178,7 @@ export function mainScreen({ el, params, nav, entry }) {
     const liked = new Set(store.state.favBrands);
     const seen = new Set();
     const all = [...cfg.selection.map((id) => catalog.getOffer(id)), ...catalog.categories.flatMap((c) => catalog.offersInCategory(c.id))];
-    const unique = all.filter((o) => o && o.image && (configurableFeed || o.id !== FUEL_OFFER_ID) && !liked.has(o.brandId) && !seen.has(o.id) && seen.add(o.id));
+    const unique = all.filter((o) => o && o.image && (configurableFeed || (o.id !== FUEL_OFFER_ID && !o.video)) && !liked.has(o.brandId) && !seen.has(o.id) && seen.add(o.id));
     // Одинаковое фото в ленте показываем один раз — с максимальным возвратом.
     const bestByImage = new Map();
     for (const offer of unique) {
@@ -203,7 +205,9 @@ export function mainScreen({ el, params, nav, entry }) {
   cleanups.push(() => scratches.forEach((c) => c.destroy()));
 
   const selectionHeader = cardHeader({ title: 'Ваша подборка', subtitle: '40% крупных сетей', link: 'Все', onLink: () => nav.push('/favorites') });
-  const selectionGrid = h('div', { class: 'grid', dataset: { tourCards: 'selection' } }, withScratch(selectionOffers().map((o) => offerCard(o, { size: 's' }))));
+  const selectionGrid = h('div', { class: 'grid', dataset: { tourCards: 'selection' } }, withScratch(selectionOffers().map((o) => offerCard(o, {
+    size: 's', video: configurableFeed && feedSetup?.offerImages !== false && feedSetup?.offerPicture !== false,
+  }))));
   const selection = h('section', { class: 'selection', dataset: { tour: 'selection' } }, selectionHeader, selectionGrid);
 
   function withScratch(cards) {
@@ -249,6 +253,9 @@ export function mainScreen({ el, params, nav, entry }) {
       obstruction: document.querySelector('.appbar'),
     }));
   }
+  const video = selection.querySelector('[data-offer-video]');
+  const videoPlayback = video ? mountOfferVideo(video, el, document.querySelector('.appbar')) : null;
+  cleanups.push(() => videoPlayback?.destroy());
   // лента 07: зелёные галочки «просмотрено» на офферах при скролле, как после тура
   if (scenario === 's7') requestAnimationFrame(() => startViewMarks(el));
   cleanups.push(() => shelves?.destroy());
@@ -344,8 +351,10 @@ export function mainScreen({ el, params, nav, entry }) {
     onActive() {
       onScroll();
       goodsChanges?.check();
+      videoPlayback?.check();
     },
     onInactive() {
+      videoPlayback?.pause();
       tour?.destroy();
       tour = null;
       el.classList.remove('is-touring', 'is-tour-intro', 'is-tour-clear');
