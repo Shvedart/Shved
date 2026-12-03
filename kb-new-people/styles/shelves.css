@@ -119,7 +119,7 @@
   width: 80px;
   height: 80px;
   border-radius: 12px;
-  background: var(--tile-bg);
+  background: var(--c-fill);
   overflow: hidden;
 }
 

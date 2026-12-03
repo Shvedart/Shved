@@ -74,34 +74,23 @@ const NAV = [
 // NAV_LOOK — какой вид показывать в 07: 'tiles' — этот, 'cloud' — прежний (иллюстрации 105×100 из NAV).
 // crop — кадрирование картинки в плитке как в макете (left, top, width, height в %); нет — по центру с обрезкой.
 const NAV_LOOK = 'tiles';
-const TILE_VIOLET = 'rgba(163, 129, 255, 0.1)';
-const TILE_GREY = 'rgba(144, 173, 191, 0.1)';
 const NAV_TILES = {
-  food: { bg: 'rgba(88, 192, 130, 0.1)' },
-  travel: { bg: 'rgba(239, 195, 138, 0.2)', crop: [3.18, 0.09, 105.26, 100] },
-  health: { bg: 'rgba(88, 182, 192, 0.1)' },
-  beauty: { bg: TILE_VIOLET },
-  electronics: { bg: TILE_VIOLET, crop: [-2.63, -3.73, 105.26, 100], label: 'Электроника' },
-  kids: { bg: TILE_VIOLET },
-  clothes: { bg: TILE_VIOLET },
-  fun: { bg: 'rgba(212, 93, 140, 0.1)', crop: [-6.87, -4.03, 113.75, 108.06] },
-  auto: { bg: TILE_GREY, crop: [-9.37, -6.41, 118.75, 112.81] },
-  pets: { bg: TILE_GREY },
-  home: { bg: TILE_VIOLET, crop: [-6.02, 0, 105.26, 100] },
-  education: { bg: TILE_GREY },
-  shopping: { bg: TILE_VIOLET },
-  telecom: { bg: 'rgba(255, 221, 45, 0.1)', crop: [-14.37, -11.16, 128.75, 122.31] },
-  sport: { bg: TILE_VIOLET, crop: [-0.11, 0, 105.26, 100] },
-  flowers: { bg: TILE_VIOLET },
+  travel: { crop: [3.18, 0.09, 105.26, 100] },
+  electronics: { crop: [-2.63, -3.73, 105.26, 100], label: 'Электроника' },
+  fun: { crop: [-6.87, -4.03, 113.75, 108.06] },
+  auto: { crop: [-9.37, -6.41, 118.75, 112.81] },
+  home: { crop: [-6.02, 0, 105.26, 100] },
+  telecom: { crop: [-14.37, -11.16, 128.75, 122.31] },
+  sport: { crop: [-0.11, 0, 105.26, 100] },
 };
 function navTile(id) {
-  const t = NAV_TILES[id] || { bg: TILE_VIOLET };
+  const t = NAV_TILES[id];
   const pic = img(`assets/img/cats-tiles/${id}.webp`, { cls: 'feed-nav-tile-img', alt: '', width: 80, height: 76, lazy: false });
-  if (t.crop) {
+  if (t?.crop) {
     const [left, top, width, height] = t.crop;
     Object.assign(pic.style, { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` });
   }
-  return h('span', { class: 'feed-nav-tile', style: `--tile-bg: ${t.bg}` }, pic);
+  return h('span', { class: 'feed-nav-tile' }, pic);
 }
 
 const TRAVEL = [
