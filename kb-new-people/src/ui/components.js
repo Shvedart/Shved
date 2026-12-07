@@ -266,20 +266,21 @@ export function bannerCard(b) {
 // ---------- Карточка товара ----------
 
 // item — товар из каталога (catalog.products) или оффер: у товара свой id, а детали открывает его offerId
-export function productCard(item) {
+export function productCard(item, { compact = false } = {}) {
   const offerId = item.offerId !== undefined ? item.offerId : item.id;
+  const cashback = (size) => h('span', { class: 'pcard-pill' }, icon('crown', { size }), item.short);
   const main = button({ class: 'pcard-main', 'aria-label': `${item.name}, кэшбэк ${item.short}` },
-    h('div', { class: 'pcard-tile' }, img(item.image, { cls: 'pcard-image', alt: '' })),
+    h('div', { class: 'pcard-tile' }, img(item.image, { cls: 'pcard-image', alt: '' }), compact && cashback(12)),
     h('div', { class: 'pcard-caption' },
-      h('div', { class: 'pcard-price' }, h('span', { class: 'ocard-kind' }, 'Кэшбэк'), h('span', { class: 'pcard-pill' }, icon('crown', { size: 16 }), item.short)),
+      !compact && h('div', { class: 'pcard-price' }, h('span', { class: 'ocard-kind' }, 'Кэшбэк'), cashback(16)),
       h('div', { class: 'pcard-name' }, item.name),
-      h('div', { class: 'pcard-pay' }, iconImg('premium-yellow', { size: 16 }), 'Оплати картой Т-Банка')));
+      !compact && h('div', { class: 'pcard-pay' }, iconImg('premium-yellow', { size: 16 }), 'Оплати картой Т-Банка')));
   main.addEventListener('click', () => {
     if (offerId) app.nav.push(`/offer/${offerId}`);
     else toast('Недоступно в прототипе');
   });
-  return h('div', { class: 'pcard', dataset: { offer: item.id } }, main,
-    item.brandId ? heartButton(item.brandId, { size: 24, cls: 'pcard-heart' }) : null);
+  return h('div', { class: compact ? 'pcard pcard-compact' : 'pcard', dataset: { offer: item.id } }, main,
+    !compact && item.brandId ? heartButton(item.brandId, { size: 24, cls: 'pcard-heart' }) : null);
 }
 
 // ---------- Карточка промокода (макет 662:145964) ----------

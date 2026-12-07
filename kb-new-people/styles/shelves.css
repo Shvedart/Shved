@@ -736,6 +736,9 @@
   padding: 8px 16px;
 }
 
+.gorod-backed { margin-inline: var(--gutter); padding-bottom: var(--sp-5); }
+.gorod-backed .gorod-grid { padding-bottom: var(--sp-5); }
+
 .gorod-tile {
   display: flex;
   flex-direction: column;
@@ -1276,6 +1279,7 @@
 .delivery-redeem-total { padding-top: 4px; font-weight: 600; }
 .delivery-redeem-note { margin: 0; color: var(--c-text-secondary); font-size: 13px; line-height: 16px; }
 .delivery-redeem-order { justify-content: center; }
+.order-history-grid { padding: 0 var(--gutter) var(--sp-4); }
 
 .gcard-pic > .gcard-badge { position: absolute; left: 12px; bottom: 12px; z-index: 1; height: 20px; min-height: 20px; padding: 0 6px 0 4px; gap: 2px; font-size: 13px; line-height: normal; }
 
@@ -1437,3 +1441,76 @@
 }
 
 .missed-cashback-cta { justify-content: center; background: var(--missed-cashback-fill); }
+
+/* Горизонтальные баннеры упрощённой ленты, макеты 998:70634–998:70646. */
+.wide-ad {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 118px;
+  margin-inline: var(--gutter);
+  border-radius: var(--r-l);
+  color: #000;
+}
+.wide-ad-checkup { background: linear-gradient(254deg, #5af34b, #5ff0ad); }
+.wide-ad-pets { background: #f7e4d8; }
+.wide-ad-medsi { background: #e0e0e0; }
+.wide-ad-ski { background: #dee1f1; }
+.wide-ad-hotel { min-height: 110px; background: #d6bca7; }
+
+.wide-ad-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: inherit;
+  padding: var(--sp-4) var(--sp-8) 28px var(--sp-5);
+  text-align: left;
+}
+.wide-ad-title { font: 700 20px/24px var(--font-text); letter-spacing: -.41px; }
+.wide-ad-checkup .wide-ad-title,
+.wide-ad-pets .wide-ad-title,
+.wide-ad-ski .wide-ad-title { font: 600 17px/20px var(--font-text); }
+.wide-ad-subtitle { font: 15px/18px var(--font-text); letter-spacing: -.24px; }
+.wide-ad-hotel .wide-ad-body { padding-bottom: var(--sp-5); }
+
+.wide-ad-art { position: absolute; inset: 0 0 0 auto; width: 129px; pointer-events: none; }
+.wide-ad-image { position: absolute; max-width: none; object-fit: fill; mask-repeat: no-repeat; mask-mode: luminance; }
+.wide-ad-image-checkup {
+  left: -5.8px; top: -11.1px; width: 140.6px; height: 134.2px;
+  mask: url('../assets/img/wide-ads/checkup-mask.svg') -76.9px -12.1px / 354.8px 146.8px no-repeat luminance;
+}
+.wide-ad-image-pets {
+  left: -105.2px; top: -20.3px; width: 236.4px; height: 132.3px;
+  mask: url('../assets/img/wide-ads/pets-mask.svg') 18.6px -3.9px / 354.8px 146.8px no-repeat luminance;
+}
+.wide-ad-image-medsi-base, .wide-ad-image-medsi {
+  left: -89.2px; top: -39.8px; width: 263.1px; height: 148.8px;
+}
+.wide-ad-image-medsi-base { mask: url('../assets/img/wide-ads/medsi-mask.svg') 0 17.2px / 370px 153px no-repeat luminance; }
+.wide-ad-image-ski {
+  left: -144.2px; top: -58.5px; width: 369.9px; height: 232.4px;
+  mask: url('../assets/img/wide-ads/ski-mask.svg') -28.8px 46.7px / 512.8px 157.3px no-repeat luminance;
+}
+.wide-ad-image-chalet {
+  left: -44.5px; top: -46px; width: 255.3px; height: 169.6px;
+  transform: scaleX(-1);
+  mask: url('../assets/img/wide-ads/ski-mask.svg') -128.5px 34.2px / 512.8px 157.3px no-repeat luminance;
+}
+.wide-ad-image-hotel {
+  left: -31.5px; top: -25.7px; width: 175px; height: 143.2px;
+  mask: url('../assets/img/wide-ads/hotel-mask.svg') -47.6px 3.1px / 349.6px 144.6px no-repeat luminance;
+}
+
+.wide-ad-close { position: absolute; top: var(--sp-4); right: var(--sp-4); width: 24px; height: 24px; }
+.wide-ad-close img, .wide-ad-pets-logo { display: block; }
+.wide-ad-pets-logo { position: absolute; bottom: 18px; right: 14px; pointer-events: none; }
+.wide-ad-warning, .wide-ad-legal { position: absolute; right: var(--sp-4); max-width: min(234px, 85%); text-align: right; opacity: .4; pointer-events: none; }
+.wide-ad-warning { bottom: 16px; font-size: 7px; line-height: 1; text-transform: uppercase; }
+.wide-ad-warning::first-line { font-size: 10px; }
+.wide-ad-legal { bottom: 8px; font-size: 4px; line-height: 1.1; }
+.wide-ad-medsi .wide-ad-warning { bottom: var(--sp-1); }
+.wide-ad-medsi .wide-ad-legal { bottom: 19px; }
+.wide-ad-label { position: absolute; bottom: 20px; right: var(--sp-4); padding-inline: var(--sp-1); border-radius: var(--r-pill); background: rgba(0,0,0,.2); color: #fff; font-size: 6px; }

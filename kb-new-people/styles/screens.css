@@ -1028,6 +1028,9 @@
   padding-bottom: 16px;
 }
 
+.products-compact .hscroll { padding-inline: var(--sp-5); padding-bottom: var(--sp-5); scroll-padding-inline: var(--sp-5); }
+.popular-brands .hscroll { gap: var(--sp-2); padding-top: var(--sp-3); padding-bottom: var(--sp-5); }
+
 /* Подборка */
 .selection .card-header {
   padding-left: 20px;
@@ -2514,3 +2517,23 @@
 
 .setup-seg.is-feed-mode { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .setup-seg.is-feed-mode .setup-seg-item { min-width: 0; white-space: nowrap; }
+
+/* Компактные карточки «Кэшбэк дня» и «Кэшбэк на районе». */
+.compact-benefit { position: relative; border-radius: var(--r-m); box-shadow: none; }
+.compact-benefit-day { background: linear-gradient(120deg, #f8d3e6, #dce5ff 55%, #dbf5e8); }
+.compact-benefit .card-header { align-items: center; gap: var(--sp-3); }
+.compact-benefit .card-subtitle { color: var(--c-text); }
+.compact-benefit-avatars { display: flex; flex: none; align-items: center; }
+.compact-benefit-avatar { display: block; flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; }
+.compact-benefit-avatar + .compact-benefit-avatar { margin-left: -12px; }
+.compact-benefit-day .compact-benefit-avatar { border: 2px solid var(--c-bg); background: var(--c-bg); }
+.compact-benefit-day .compact-benefit-avatar > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.compact-benefit-panel { margin: 0 var(--sp-2) var(--sp-2); padding: var(--sp-3) var(--sp-3) var(--sp-5); border-radius: var(--r-xs); background: rgba(255,255,255,.7); }
+.compact-benefit-panel-row { display: flex; justify-content: space-between; gap: var(--sp-2); }
+.compact-benefit-meta { display: flex; align-items: center; gap: var(--sp-2); color: var(--c-text-muted); }
+.compact-benefit-progress { display: flex; gap: var(--sp-1); margin-top: var(--sp-4); }
+.compact-benefit-progress > span { flex: 1; height: 8px; border-radius: var(--r-pill); background: var(--c-fill-strong); }
+.compact-benefit-progress > .is-done { background: var(--c-info); }
+.compact-benefit-district { min-height: 120px; background: var(--c-bg-page) url('../assets/img/district/district-map.png') center / cover no-repeat; }
+.compact-benefit-district .card-header { align-items: flex-start; }
+.compact-benefit-open { position: absolute; inset: 0; width: 100%; border-radius: inherit; }

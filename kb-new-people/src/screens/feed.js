@@ -8,6 +8,8 @@ import { bannerCard, cardHeader, goodsCard, linkButton, productCard } from '../u
 import { travelShelf, afishaShelf, autoShelf } from '../ui/shelves.js';
 import { installGoodsChange } from '../ui/goodsChange.js';
 import { toast } from '../ui/toast.js';
+import { openSheet } from '../ui/sheet.js';
+import { wideAd } from '../ui/wideAds.js';
 import { app } from '../app.js';
 import { interleave, GROCERY_CARDS } from '../domain/feedSetup.js';
 
@@ -161,7 +163,7 @@ const GOROD = {
   ],
 };
 
-function gorodShelf({ catalog, onLink }) {
+function gorodShelf({ catalog, onLink, backed = false }) {
   const tiles = GOROD.items.map((it) => {
     const offer = it.offer ? catalog.getOffer(it.offer) : null;
     const value = offer?.short || it.cashback;
@@ -177,9 +179,11 @@ function gorodShelf({ catalog, onLink }) {
     return tile;
   });
   const title = GOROD.title.flatMap((line, i) => (i ? [h('br'), line] : [line]));
-  return h('section', { class: 'shelf gorod', dataset: { cat: 'food' } },
-    cardHeader({ title, subtitle: GOROD.sub }),
-    h('div', { class: 'gorod-grid' }, tiles));
+  return h('section', { class: backed ? 'card shelf gorod gorod-backed' : 'shelf gorod', dataset: { cat: 'food' } },
+    cardHeader({ title: backed ? 'Заказать продукты в Т-Банке' : title, subtitle: GOROD.sub }),
+    h('div', { class: 'gorod-grid' }, tiles),
+    backed && h('div', { class: 'delivery-foot' },
+      button({ class: 'delivery-order delivery-redeem-order gorod-all' }, 'Посмотреть все')));
 }
 
 // какие товары (data/products.json) — про еду: для полки «Товары с кэшбэком» в категории «Еда»
@@ -353,10 +357,24 @@ function deliveryCompareShelf({ catalog, onLink, look = 'compare' }) {
 // стоила и сколько будет стоить с кэшбэком (цена минус кэшбэк продуктов), дальше продукты и «Заказать»
 // Накопленный кэшбэк списывается со всего заказа, цены продуктов не меняются.
 const DELIVERY_REDEEM_BALANCE = 1160;
-function deliveryRedeemShelf({ catalog, redeemSwitch }) {
+function deliveryRedeemShelf({ catalog, redeemSwitch, simplified = false }) {
   const list = DELIVERY_BASKET.map((id) => catalog.grocery.find((p) => p.id === id)).filter(Boolean);
   if (!list.length) return null;
   const st = DELIVERY_STORES[0];
+  if (simplified) {
+    const title = 'Вы уже заказывали';
+    return h('section', { class: 'card delivery delivery-order-history', dataset: { cat: 'food' } },
+      h('div', { class: 'card-header delivery-cb-head' },
+        img(st.logo, { cls: 'delivery-cb-logo', alt: '', width: 40, height: 40, lazy: false }),
+        h('div', { class: 'card-header-text' },
+          h('h2', { class: 'card-title' }, title),
+          h('p', { class: 'card-subtitle' }, st.name))),
+      h('div', { class: 'hscroll delivery-scroll' }, list.map(groceryCard)),
+      h('div', { class: 'delivery-foot' },
+        button({ class: 'delivery-order delivery-redeem-order', onClick: () => openSheet({
+          title, subtitle: st.name, body: h('div', { class: 'grid order-history-grid' }, list.map(groceryCard)),
+        }) }, 'Посмотреть все')));
+  }
   const money = (n) => `${Math.round(n).toLocaleString('ru-RU')}\u00a0₽`;
   const total = Math.round(list.reduce((sum, p) => sum + rub(p.price), 0) * 100) / 100;
   // Демо-баланс из примера оформления; списание не превышает сумму товаров.
@@ -647,13 +665,13 @@ function goodsStrip({ title, sub, cat, list, liked = false, label }) {
 
 // Набор товаров с баннером (data/kits.json, лента 07): заголовок, первым — баннер набора во всю
 // высоту карточек, за ним товары набора (карточки 132px), внизу «Заказать набор» с суммой
-function kitShelf(kit) {
+function kitShelf(kit, { showBanner = true } = {}) {
   const total = kit.products.reduce((s, p) => s + rub(p.price), 0);
   const order = button({ class: 'delivery-order' }, h('span', null, kit.order || 'Заказать набор'), h('b', null, `${Math.round(total).toLocaleString('ru-RU')}\u00a0₽`));
   order.addEventListener('click', () => toast('Недоступно в прототипе'));
   return h('section', { class: 'card delivery kit', dataset: { cat: kit.category, kit: kit.id } },
     cardHeader({ title: kit.title }),
-    h('div', { class: 'hscroll delivery-scroll' }, bannerCard({ category: kit.category, ...kit.banner }), kit.products.map(goodsCard)),
+    h('div', { class: 'hscroll delivery-scroll' }, showBanner && bannerCard({ category: kit.category, ...kit.banner }), kit.products.map(goodsCard)),
     h('div', { class: 'delivery-foot' }, order));
 }
 
@@ -701,10 +719,11 @@ function customSpecials({ catalog, setup, extras, onLink, redeemSwitch }) {
   const list = [];
   // тумблер «Горизонтальные полки» (поле delivery, по умолчанию включён) — выключен: в ленте нет
   // ни одной полки с лентой вбок — корзины продуктов, подборок товаров, путешествий и афиши
-  if (setup.delivery === false) return list;
+  const simplified = setup.simplified === true;
+  if (setup.delivery === false && !simplified) return list;
   if (setup.goods > 0) {
     // Согласованные полки убраны из ленты; остальные наборы остаются.
-    catalog.kits.filter((kit) => kit.id !== 'candle').forEach((kit, i) => list.push({ el: kitShelf(kit), at: 0.6 + i * 0.05 }));
+    catalog.kits.filter((kit) => kit.id !== 'candle').forEach((kit, i) => list.push({ el: kitShelf(kit, { showBanner: !simplified }), at: 0.6 + i * 0.05 }));
   }
   // Сравнение кэшбэка пока скрыто: вернём после доработки.
   const SHOW_PRODUCT_BENEFIT = false;
@@ -712,22 +731,25 @@ function customSpecials({ catalog, setup, extras, onLink, redeemSwitch }) {
     const benefit = productBenefitShelf({ catalog });
     if (benefit) list.push({ el: benefit, at: 0.18 });
   }
-  const d = deliveryShelf({ catalog, onLink, redeemSwitch });
+  const d = simplified ? deliveryRedeemShelf({ catalog, simplified }) : deliveryShelf({ catalog, onLink, redeemSwitch });
   if (d) list.push({ el: d, at: 0.1 });
-  if (redeemSwitch) list.push({ el: missedCashbackShelf(), at: 0.18 });
-  const r = storeShelf(REMIND, { catalog, onLink });
-  if (r) list.push({ el: r, at: 0.25 });
-  const flights = hotFlightsShelf({ catalog });
-  if (flights) list.push({ el: flights, at: 0.34 });
-  const v = storeShelf(VKUSVILL, { catalog, onLink });
-  if (v) list.push({ el: v, at: 0.45 });
-  if (setup.weights.travel > 0) {
+  if (simplified) list.push({ el: gorodShelf({ catalog, onLink, backed: true }), at: 0.18 });
+  else if (redeemSwitch) list.push({ el: missedCashbackShelf(), at: 0.18 });
+  if (!simplified) {
+    const r = storeShelf(REMIND, { catalog, onLink });
+    if (r) list.push({ el: r, at: 0.25 });
+    const flights = hotFlightsShelf({ catalog });
+    if (flights) list.push({ el: flights, at: 0.34 });
+    const v = storeShelf(VKUSVILL, { catalog, onLink });
+    if (v) list.push({ el: v, at: 0.45 });
+  }
+  if (simplified || setup.weights.travel > 0) {
     const t = travelShelf({ items: TRAVEL });
     t.dataset.cat = 'travel';
     extras.push(t);
     list.push({ el: t, at: 0.40 });
   }
-  if (setup.weights.fun > 0) {
+  if (simplified || setup.weights.fun > 0) {
     const a = afishaShelf({ items: AFISHA });
     a.querySelector('.fc-all-link').addEventListener('click', onLink);
     a.dataset.cat = 'fun';
@@ -839,13 +861,14 @@ function arrangeFlatFeed(items, specials, banners, scratches, placeLead) {
   let oi = 0;
   let gi = 0;
   let si = 0;
-  while (banners.length && goods.length - gi >= 2 && (!specials.length || group < specials.length)) {
+  const wideAds = banners === null ? ['pets', 'medsi', Math.random() < 0.5 ? 'ski' : 'hotel'] : [];
+  while ((banners === null || banners.length) && goods.length - gi >= 2 && (!specials.length || group < specials.length)) {
     const scratch = (group + 1) % 3 === 0 ? scratches[si] : null;
-    const offerCount = scratch ? 4 : 5;
+    const offerCount = 6 - Number(banners !== null) - Number(Boolean(scratch));
     if (offers.length - oi < offerCount) break;
     const cards = offers.slice(oi, oi + offerCount);
     oi += offerCount;
-    const ad = bannerCard(banners[group % banners.length]);
+    const ad = banners && bannerCard(banners[group % banners.length]);
     const adSlot = (group * 5 + 2) % 6;
     if (scratch) {
       scratch.dataset.cat = cards.at(-1).dataset.cat;
@@ -853,11 +876,17 @@ function arrangeFlatFeed(items, specials, banners, scratches, placeLead) {
       const scratchSlot = (adSlot + 4 + si % 2) % 6;
       cards.splice(Math.min(scratchSlot, adSlot), 0, scratchSlot < adSlot ? scratch : ad);
       cards.splice(Math.max(scratchSlot, adSlot), 0, scratchSlot < adSlot ? ad : scratch);
-    } else {
+    } else if (ad) {
       cards.splice(adSlot, 0, ad);
     }
     const goodsRow = (group + 1) % 4;
     cards.splice(goodsRow * 2, 0, goods[gi++], goods[gi++]);
+    const wide = wideAds[group];
+    if (wide) {
+      const ad = wideAd(wide);
+      ad.classList.add('is-special');
+      cards.splice(6, 0, ad);
+    }
     blocks.push(...cards);
     const shelf = specials[group++]?.el;
     if (shelf) {
@@ -878,7 +907,8 @@ function arrangeFlatFeed(items, specials, banners, scratches, placeLead) {
 
 function customParts({ catalog, byOffer, promos, scratches: allScratches = [], extras = [], setup, onLink, firstBanner, matchGoodsShare, redeemSwitch, leadOfferId, groupedFlat }) {
   // стирашек в ленте 07 вдвое меньше (из 5 — 3); лишние убираем со страницы
-  const scratches = allScratches.slice(0, Math.round(allScratches.length / 2));
+  const scratches = setup.simplified ? [] : allScratches.slice(0, Math.round(allScratches.length / 2));
+  const bannersForFeed = setup.simplified ? null : pickBanners(catalog, setup);
   allScratches.slice(scratches.length).forEach((sc) => sc.remove());
   const specials = customSpecials({ catalog, setup, extras, onLink, redeemSwitch });
   if (groupedFlat && setup.weights.auto === 100) {
@@ -1050,7 +1080,7 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
     items.push(...tailOrder.map((c) => plan[c].tail[(tailTaken[c] = (tailTaken[c] || 0) + 1) - 1]));
     const aligned = setup.bigGoods || setup.mode === 'flat';
     if (groupedFlat) {
-      items = arrangeFlatFeed(items, specials, pickBanners(catalog, setup), scratches, placeLead);
+      items = arrangeFlatFeed(items, specials, bannersForFeed, scratches, placeLead);
       items.push(...Object.values(rest).flat());
     } else {
       // стирашки — на место офферов и промокодов, равномерно по ленте; у каждой своя категория
@@ -1072,10 +1102,10 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
         items[at] = sc;
       });
       // рекламные баннеры — между карточками, равномерно по ленте (карточки не заменяют)
-      const banners = pickBanners(catalog, setup).filter((b) => b.id !== firstBanner?.id).slice(0, Math.floor(items.length / BANNER_EVERY));
+      const banners = (bannersForFeed || []).filter((b) => b.id !== firstBanner?.id).slice(0, Math.floor(items.length / BANNER_EVERY));
       const stepB = items.length / (banners.length + 1);
       banners.forEach((b, i) => items.splice(Math.round(stepB * (i + 1)) + i, 0, bannerCard(b)));
-      if (firstBanner) items.splice(1, 0, bannerCard(firstBanner));
+      if (firstBanner && !setup.simplified) items.splice(1, 0, bannerCard(firstBanner));
       placeLead(items);
       if (lead && items.includes(lead)) lead.dataset.keepFeedOrder = '';
       // остальное по категориям — в самый конец (во всей ленте скрыто, места не занимает)
@@ -1284,7 +1314,7 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
   // рекламные баннеры — в офферные полки своей категории, по одному на полку, вместо оффера;
   // баннеры вне категорий настройки (продукты банка, связь) в ленте полками не ставим
   const freeShelves = offerShelves.filter((sh) => !sh.querySelector('.scard'));
-  for (const b of pickBanners(catalog, setup)) {
+  for (const b of bannersForFeed || []) {
     const sh = freeShelves.find((x) => x.dataset.cat === b.category);
     if (!sh) continue;
     freeShelves.splice(freeShelves.indexOf(sh), 1);
@@ -1441,7 +1471,7 @@ export function buildShelves({ catalog, cards, scratches, promos = [], goods = f
   }
 
   const root = h('div', { class: `shelves${custom && custom.coloredShelves === true ? ' colored-shelves' : ''}`, dataset: { tourCards: 'selection' } }, parts);
-  if (custom) {
+  if (custom && !custom.simplified) {
     // Считаем порядок чтения, а не DOM независимых колонок Pinterest.
     const ordered = parts.flatMap((part) => part.classList.contains('shelf-mixed')
       ? [...part.children].flatMap((block) => block.classList.contains('masonry') ? masonryItems(block) : [...block.querySelectorAll('.ocard, .promo, .goods, .banner')])
@@ -1591,7 +1621,7 @@ export function buildShelves({ catalog, cards, scratches, promos = [], goods = f
         }
         // широкие блоки сплошной ленты (доставка, путешествия, афиша) — только в своей категории
         for (const sp of part.querySelectorAll(':scope > .is-special')) {
-          sp.hidden = !!query || !(id === 'all' || sp.dataset.cat === id);
+          sp.hidden = sp.dataset.dismissed != null || !!query || !(id === 'all' || sp.dataset.cat === id);
           any ||= !sp.hidden;
         }
         part.hidden = !any;
@@ -1630,8 +1660,8 @@ export function buildShelves({ catalog, cards, scratches, promos = [], goods = f
       if (pageEl.scrollTop > y) pageEl.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
       syncChips();
     } else if (pageEl && !externalControls) {
-      // по заголовку «Лента выгоды», а не по блоку: над ним отступ 32px, и из-под шапки торчала тень блока выше
-      const title = head.querySelector('.feed-head-title');
+      // В 07 без заголовка ориентиром служит навигация по категориям.
+      const title = head?.querySelector('.feed-head-title') || chipsBar;
       const y = title.getBoundingClientRect().top - pageEl.getBoundingClientRect().top + pageEl.scrollTop - parseFloat(getComputedStyle(pageEl).paddingTop) - 4;
       if (pageEl.scrollTop > y) pageEl.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
     }
@@ -1640,22 +1670,20 @@ export function buildShelves({ catalog, cards, scratches, promos = [], goods = f
   }
 
   // заголовок отделяет верхние блоки главной от ленты
-  // лента по настройке (07) — рядом с заголовком ссылка обратно в настройку
-  const tune = configurable && custom ? linkButton('Изменить', { onClick: () => app.nav.replace('/setup/s7'), cls: 'feed-head-link' }) : null;
-  const head = h('div', { class: 'feed-head' },
-    h('div', { class: 'feed-head-row' }, h('h2', { class: 'feed-head-title' }, 'Лента выгоды'), tune),
-    h('p', { class: 'feed-head-sub' }, tune ? 'Собрана по вашей настройке' : 'Кэшбэк во всех категориях'));
+  const head = configurable && custom ? null : h('div', { class: 'feed-head' },
+    h('div', { class: 'feed-head-row' }, h('h2', { class: 'feed-head-title' }, 'Лента выгоды')),
+    h('p', { class: 'feed-head-sub' }, 'Кэшбэк во всех категориях'));
   const wrap = h('div', { class: 'feed-shelves' }, externalControls ? null : [head, chipsBar], root);
   // строка чипсов для апп-бара (07)
   wrap.chipsEl = chipsTop;
   wrap.select = select;
-  root.querySelector('.missed-cashback-cta')?.addEventListener('click', () => {
-    const shelf = root.querySelector('.missed-cashback-shelf');
-    select('food');
-    const offer = root.querySelector('.shelf-mixed:not([hidden]) .ocard:not([hidden]), .shelf:not([hidden]) > .grid .ocard');
-    if (offer) offer.scrollIntoView({ block: 'start' });
-    else shelf.scrollIntoView({ block: 'start' });
-  });
+  for (const cta of root.querySelectorAll('.missed-cashback-cta, .gorod-all')) {
+    cta.addEventListener('click', () => {
+      select('food');
+      const offer = root.querySelector('.shelf-mixed:not([hidden]) .ocard:not([hidden]), .shelf:not([hidden]) > .grid .ocard');
+      (offer || cta.closest('section')).scrollIntoView({ block: 'start' });
+    });
+  }
   let cleanups = [];
   wrap.mount = (page) => {
     pageEl = page;

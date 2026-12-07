@@ -862,6 +862,54 @@ img.is-broken {
   height: 44px;
 }
 
+.pcard-compact { width: 140px; }
+.pcard-compact .pcard-tile { position: relative; height: 140px; border-radius: var(--r-xs); background: var(--c-bg-page); }
+.pcard-compact .pcard-caption { padding: var(--sp-3) var(--sp-1) 0; }
+.pcard-compact .pcard-name, .popular-brand-name {
+  font: 15px/18px var(--font-text);
+  letter-spacing: -.24px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.pcard-compact .pcard-pill, .popular-brand .pcard-pill {
+  position: absolute;
+  height: 20px;
+  gap: 2px;
+  padding: 0 6px 0 4px;
+  font: 600 13px/16px var(--font-text);
+  white-space: nowrap;
+}
+.pcard-compact .pcard-pill { left: var(--sp-3); bottom: var(--sp-3); }
+
+.popular-brand-name {
+  width: 100%;
+  text-align: center;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+}
+
+.popular-brand {
+  flex: 0 0 90px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.popular-brand-avatar { position: relative; width: 80px; height: 80px; }
+.popular-brand-avatar > img { display: block; border-radius: 50%; object-fit: cover; }
+.popular-brand .pcard-pill {
+  top: 0;
+  right: 0;
+  padding-inline: 6px;
+  box-shadow: 0 0 0 2px var(--c-bg);
+}
+
 /* Горизонтальная лента карточек */
 .hscroll {
   display: flex;

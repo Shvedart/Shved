@@ -1,6 +1,6 @@
 // Главная «Кэшбэк» (фреймы 635:122815, 123307, 129517).
 
-import { h, button, icon, iconImg, img, wait } from '../core/dom.js';
+import { h, button, icon, iconImg, img, plural, wait } from '../core/dom.js';
 import { animate, EASE, stagger, fadeUpIn, reducedMotion } from '../core/motion.js';
 import { store } from '../core/store.js';
 import { haptics } from '../core/haptics.js';
@@ -9,6 +9,7 @@ import { pkBlock, cardHeader, cell, offerCard, productCard, promoCard } from '..
 import { favCard, favLook } from '../ui/favcard.js';
 import { scratchCard } from '../ui/scratch.js';
 import { buildShelves } from './feed.js';
+import { wideAd } from '../ui/wideAds.js';
 import { startTour, startViewMarks, stopViewMarks } from './tour.js';
 import { applyCardLook, defaultSetup, setupCategories } from '../domain/feedSetup.js';
 import { openSheet } from '../ui/sheet.js';
@@ -24,12 +25,73 @@ const HABIT = ['s3', 's4', 's6'];
 const WITH_GOODS = ['s6'];
 const FUEL_OFFER_ID = 'offer-fuel-city';
 
+const POPULAR_BRANDS = ['samokat', 'pyaterochka', 'perekrestok', 'magnit', 'restore', 'mvideo', 'vkusvill', 'lenta', 'lamoda'];
+
+function popularBrandsShelf(catalog, nav) {
+  const tiles = POPULAR_BRANDS.flatMap((id) => {
+    const brand = catalog.getBrand(id);
+    const offer = catalog.offersOfBrand(id).find((item) => item.short.includes('%'));
+    if (!brand || !offer) return [];
+    return button({ class: 'popular-brand', onClick: () => nav.push(`/offer/${offer.id}`) },
+      h('span', { class: 'popular-brand-avatar' },
+        img(offer.logo || brand.logo, { alt: '', width: 80, height: 80, fallback: brand.name }),
+        h('span', { class: 'pcard-pill' }, offer.short)),
+      h('span', { class: 'popular-brand-name' }, brand.name));
+  });
+
+  if (!tiles.length) return null;
+  return h('section', { class: 'card popular-brands' },
+    cardHeader({ title: 'Популярные бренды', link: 'Все', onLink: () => nav.push('/brands') }),
+    h('div', { class: 'hscroll' }, tiles));
+}
+
+// Эксперимент с компактными блоками из New KB.
+const COMPACT_BENEFITS_S7 = true;
+
+function compactBenefits(today, nearby, streakDays, nav) {
+  const count = store.state.streak.day1 ? 1 : 0;
+  const progress = h('div', { class: 'compact-benefit-progress', role: 'progressbar',
+    'aria-label': 'Дней до подарка', 'aria-valuemin': 0, 'aria-valuemax': streakDays, 'aria-valuenow': count },
+    Array.from({ length: streakDays }, () => h('span')));
+  const remaining = h('span');
+  const updateProgress = (done) => {
+    const days = streakDays - done;
+    remaining.textContent = `Ещё ${days} ${plural(days, 'день', 'дня', 'дней')}`;
+    progress.setAttribute('aria-valuenow', done);
+    progress.firstElementChild?.classList.toggle('is-done', done > 0);
+  };
+  updateProgress(count);
+
+  const cashback = h('section', { class: 'card compact-benefit compact-benefit-day' },
+    cardHeader({ title: 'Кэшбэк дня', subtitle: 'Самое выгодное сегодня',
+      aside: h('div', { class: 'compact-benefit-avatars' }, today.map((offer) =>
+        button({ class: 'compact-benefit-avatar', 'aria-label': `${offer.name}, кэшбэк ${offer.short}`,
+          onClick: () => nav.push(`/offer/${offer.id}`) },
+          img(offer.logo, { alt: '', width: 40, height: 40, fallback: offer.name })))) }),
+    h('div', { class: 'compact-benefit-panel' },
+      h('div', { class: 'compact-benefit-panel-row' }, 'До подарка',
+        h('span', { class: 'compact-benefit-meta' }, remaining, icon('gift', { size: 16 }))),
+      progress));
+
+  const district = h('section', { class: 'card compact-benefit compact-benefit-district' },
+    cardHeader({ title: ['Кэшбэк', h('br'), 'на районе'], subtitle: 'Выгода рядом с вами',
+      aside: h('div', { class: 'compact-benefit-avatars', 'aria-hidden': 'true' },
+        [1, 2, 3].map((n) => img(`assets/img/district/district-avatar-${n}.png`, {
+          cls: 'compact-benefit-avatar', alt: '', width: 40, height: 40,
+        }))) }),
+    button({ class: 'compact-benefit-open', 'aria-label': 'Показать предложения рядом',
+      onClick: () => openSheet({ title: 'Кэшбэк на районе', body: nearby.querySelector('.nearby-list').cloneNode(true) }) }));
+
+  return { cashback, district, updateProgress };
+}
+
 export function mainScreen({ el, params, nav, entry }) {
   const scenario = params.s;
   const { catalog } = app;
   const configurableFeed = scenario === 's7';
   const feedSetup = configurableFeed || scenario === 's2'
-    ? (configurableFeed && store.state.feedSetup) || defaultSetup(setupCategories(catalog).map((c) => c.id))
+    ? { ...defaultSetup(setupCategories(catalog).map((c) => c.id), { simplified: configurableFeed }),
+      ...(configurableFeed ? store.state.feedSetup : null) }
     : null;
   const cfg = catalog.config.main;
   const intro = app.flags.introFor === scenario;
@@ -166,11 +228,11 @@ export function mainScreen({ el, params, nav, entry }) {
       h('span', { class: 'nearby-icon' }, icon(n.icon, { size: 20 })),
       h('span', { class: 'nearby-text' }, h('span', { class: 'nearby-title' }, `${n.cashback} • ${n.name}`), h('span', { class: 'nearby-sub' }, n.address))))));
 
-  const products = h('section', { class: 'card products', dataset: { tour: 'products' } },
+  const products = h('section', { class: configurableFeed ? 'card products products-compact' : 'card products', dataset: { tour: 'products' } },
     // экрана со всеми товарами в прототипе нет — «Все» только показывает подсказку
     cardHeader({ title: 'Товары с кэшбэком', link: 'Все', onLink: () => toast('Недоступно в прототипе') }),
     // реальные товары из data/products.json; если их нет — прежние офферы из overrides
-    h('div', { class: 'hscroll' }, (catalog.products.length ? catalog.products : cfg.products.map((id) => catalog.getOffer(id)).filter(Boolean)).map((p) => productCard(p))));
+    h('div', { class: 'hscroll' }, (catalog.products.length ? catalog.products : cfg.products.map((id) => catalog.getOffer(id)).filter(Boolean)).map((p) => productCard(p, { compact: configurableFeed }))));
 
   // Подборка: сначала избранные редакцией, затем все остальные офферы без лайка.
   // Список фиксируется при входе — лайк не убирает карточку из-под пальца.
@@ -215,7 +277,9 @@ export function mainScreen({ el, params, nav, entry }) {
     return cards;
   }
 
-  const blocks = [pk, favBlock, streak, nearby, products, selection];
+  const compact = configurableFeed && COMPACT_BENEFITS_S7
+    ? compactBenefits(today, nearby, dayEls.length, nav) : null;
+  const blocks = [pk, favBlock, compact?.cashback || streak, compact?.district || nearby, feedSetup?.simplified && wideAd('checkup'), configurableFeed && popularBrandsShelf(catalog, nav), products, selection];
   el.append(h('div', { class: 'main-inner' }, top, ...blocks));
   scratches.forEach((c) => c.mount(el));
 
@@ -259,7 +323,7 @@ export function mainScreen({ el, params, nav, entry }) {
   // лента 07: зелёные галочки «просмотрено» на офферах при скролле, как после тура
   if (scenario === 's7') requestAnimationFrame(() => startViewMarks(el));
   cleanups.push(() => shelves?.destroy());
-  const goodsChanges = feedSetup || configurableFeed ? watchGoodsChanges(el) : null;
+  const goodsChanges = feedSetup && !feedSetup.simplified ? watchGoodsChanges(el) : null;
   cleanups.push(() => goodsChanges?.destroy());
 
   // ---------- Апп-бар при скролле ----------
@@ -288,6 +352,11 @@ export function mainScreen({ el, params, nav, entry }) {
       if (!items.some((i) => i.isIntersecting) || app.nav.top !== entry || (!hook && tour?.active)) return;
       io.disconnect();
       setTimeout(() => {
+        if (compact) {
+          store.markStreakDay();
+          compact.updateProgress(1);
+          return;
+        }
         const day = dayEls[0];
         day.classList.add('is-done');
         // замок убираем из разметки, а не только стилем: в Safari на iPhone он оставался рядом с галочкой
@@ -298,7 +367,7 @@ export function mainScreen({ el, params, nav, entry }) {
         store.markStreakDay();
       }, tour?.active ? 1500 : 250); // в туре — с паузой, чтобы сначала прочитали текст шага
     }, hook ? { root: el, rootMargin: '0px 0px -55% 0px', threshold: 0 } : { root: el, threshold: 0.5 });
-    io.observe(streak);
+    io.observe(compact?.cashback || streak);
     cleanups.push(() => io.disconnect());
   }
 

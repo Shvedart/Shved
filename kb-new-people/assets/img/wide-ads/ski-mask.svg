@@ -1,0 +1,20 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="512.813" height="157.317" viewBox="0 0 512.813 157.317" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Rectangle 240662370">
+<rect width="512.813" height="157.317" fill="url(#paint0_linear_0_171)"/>
+<rect width="512.813" height="157.317" fill="url(#paint1_linear_0_171)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_171" x1="210.993" y1="94.7771" x2="141.653" y2="94.7663" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" style="stop-color:white;stop-opacity:1;"/>
+<stop offset="0.55" stop-color="white" style="stop-color:white;stop-opacity:1;"/>
+<stop offset="0.782109" stop-color="#454545" style="stop-color:#454545;stop-color:color(display-p3 0.2721 0.2721 0.2721);stop-opacity:1;"/>
+<stop offset="1" style="stop-color:black;stop-opacity:1;"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_171" x1="221.369" y1="78.3958" x2="222.642" y2="130.31" gradientUnits="userSpaceOnUse">
+<stop stop-opacity="0" style="stop-color:none;stop-opacity:0;"/>
+<stop offset="0.548385" stop-opacity="0" style="stop-color:none;stop-opacity:0;"/>
+<stop offset="0.863144" stop-opacity="0.75" style="stop-color:black;stop-opacity:0.75;"/>
+<stop offset="1" style="stop-color:black;stop-opacity:1;"/>
+</linearGradient>
+</defs>
+</svg>

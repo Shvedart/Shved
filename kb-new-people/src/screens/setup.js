@@ -14,7 +14,8 @@ export function setupScreen({ el, params, nav }) {
   const cats = setupCategories(catalog);
   const ids = cats.map((c) => c.id);
   const saved = store.state.feedSetup;
-  let setup = saved && ids.every((id) => id in saved.weights) ? { ...defaultSetup(ids), ...saved } : defaultSetup(ids);
+  const defaults = defaultSetup(ids, { simplified: true });
+  let setup = saved && ids.every((id) => id in saved.weights) ? { ...defaults, ...saved } : defaults;
 
   // ---------- Вид ленты ----------
   const modes = [
@@ -56,7 +57,9 @@ export function setupScreen({ el, params, nav }) {
       b.setAttribute('aria-checked', String(on));
     }
     goodsMix.hidden = setup.mode === 'flat';
-    modeHint.textContent = modes.find((m) => m.id === setup.mode).hint;
+    modeHint.textContent = setup.simplified && setup.mode === 'flat'
+      ? 'Восемь карточек между полками: два товара и шесть предложений'
+      : modes.find((m) => m.id === setup.mode).hint;
     for (const a of modeAnims) a.classList.toggle('is-on', a.dataset.mode === setup.mode);
   }
 
@@ -385,11 +388,25 @@ export function setupScreen({ el, params, nav }) {
     },
   });
 
+  const simpleInput = h('input', { class: 'setup-switch-input', type: 'checkbox', role: 'switch' });
+  simpleInput.checked = setup.simplified === true;
+  delivery.hidden = simpleInput.checked;
+  simpleInput.addEventListener('change', () => {
+    setup = { ...setup, simplified: simpleInput.checked };
+    delivery.hidden = simpleInput.checked;
+    syncMode();
+    haptics.selection();
+  });
+  const simplifiedFeed = h('label', { class: 'setup-switch' },
+    h('span', { class: 'setup-label' }, 'Упрощённая лента'),
+    simpleInput, h('span', { class: 'setup-switch-track', 'aria-hidden': 'true' }));
+
   const goodsMix = h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Товары или офферы'), goods, goodsHint, big);
   el.append(
     h('div', { class: 'setup-inner' },
       h('h1', { class: 'setup-title' }, 'Соберите ленту под себя'),
       h('p', { class: 'setup-sub' }, 'Как показывать предложения и чего в ленте должно быть больше'),
+      h('section', { class: 'setup-block' }, simplifiedFeed),
       h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Вид ленты'), modePics, seg, modeHint, offerPreview, logo, pic, lookHint, tint, pics, offerPicture, nameLines, viewMarks),
       h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Что попадает в ленту'), random, delivery, coloredShelves, GROCERY_CARDS ? grocery : null),
       goodsMix,
