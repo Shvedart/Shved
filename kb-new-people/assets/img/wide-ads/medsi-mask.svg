@@ -1,9 +1,12 @@
 <svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="370" height="153.044" viewBox="0 0 370 153.044" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Rectangle 240662370">
+<g filter="url(#alpha-fade)" id="Rectangle 240662370">
 <rect width="370" height="153.044" fill="url(#paint0_linear_0_142)"/>
 <rect width="370" height="153.044" fill="url(#paint1_linear_0_142)"/>
 </g>
 <defs>
+<filter id="alpha-fade" x="0" y="0" width="100%" height="100%" color-interpolation-filters="linearRGB">
+<feColorMatrix type="luminanceToAlpha"/>
+</filter>
 <linearGradient id="paint0_linear_0_142" x1="152.233" y1="92.2028" x2="44.8788" y2="92.0941" gradientUnits="userSpaceOnUse">
 <stop stop-color="white" style="stop-color:white;stop-opacity:1;"/>
 <stop offset="0.55" stop-color="white" style="stop-color:white;stop-opacity:1;"/>
