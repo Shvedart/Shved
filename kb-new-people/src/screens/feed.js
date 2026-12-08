@@ -846,7 +846,7 @@ function balanceColumns(m, heights, items = masonryItems(m)) {
 }
 
 // Ровная лента 07: четыре ряда карточек перед каждой широкой полкой.
-function arrangeFlatFeed(items, specials, banners, scratches, placeLead) {
+function arrangeFlatFeed(items, specials, banners, scratches, placeLead, wideAdRow) {
   const goods = [];
   const offers = [];
   const categoryOnly = [];
@@ -880,12 +880,20 @@ function arrangeFlatFeed(items, specials, banners, scratches, placeLead) {
       cards.splice(adSlot, 0, ad);
     }
     const goodsRow = (group + 1) % 4;
-    cards.splice(goodsRow * 2, 0, goods[gi++], goods[gi++]);
+    if (banners === null) {
+      // По одному товару в каждой половине группы и в разных колонках.
+      const first = group % 4;
+      const second = 4 + ((first + 1 + 2 * (group % 2)) % 4);
+      cards.splice(first, 0, goods[gi++]);
+      cards.splice(second, 0, goods[gi++]);
+    } else {
+      cards.splice(goodsRow * 2, 0, goods[gi++], goods[gi++]);
+    }
     const wide = wideAds[group];
     if (wide) {
       const ad = wideAd(wide);
       ad.classList.add('is-special');
-      cards.splice(6, 0, ad);
+      cards.splice(wideAdRow * 2, 0, ad);
     }
     blocks.push(...cards);
     const shelf = specials[group++]?.el;
@@ -905,13 +913,13 @@ function arrangeFlatFeed(items, specials, banners, scratches, placeLead) {
   return [...blocks, ...remaining, ...categoryOnly];
 }
 
-function customParts({ catalog, byOffer, promos, scratches: allScratches = [], extras = [], setup, onLink, firstBanner, matchGoodsShare, redeemSwitch, leadOfferId, groupedFlat }) {
+function customParts({ catalog, byOffer, promos, scratches: allScratches = [], extras = [], setup, onLink, firstBanner, matchGoodsShare, redeemSwitch, leadOfferId, groupedFeed }) {
   // стирашек в ленте 07 вдвое меньше (из 5 — 3); лишние убираем со страницы
   const scratches = setup.simplified ? [] : allScratches.slice(0, Math.round(allScratches.length / 2));
   const bannersForFeed = setup.simplified ? null : pickBanners(catalog, setup);
   allScratches.slice(scratches.length).forEach((sc) => sc.remove());
   const specials = customSpecials({ catalog, setup, extras, onLink, redeemSwitch });
-  if (groupedFlat && setup.weights.auto === 100) {
+  if (groupedFeed && setup.weights.auto === 100) {
     const autoIndex = specials.findIndex(({ el }) => el.classList.contains('auto-shelf'));
     if (autoIndex > 0) specials.unshift(...specials.splice(autoIndex, 1));
   }
@@ -1079,8 +1087,8 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
     const tailTaken = {};
     items.push(...tailOrder.map((c) => plan[c].tail[(tailTaken[c] = (tailTaken[c] || 0) + 1) - 1]));
     const aligned = setup.bigGoods || setup.mode === 'flat';
-    if (groupedFlat) {
-      items = arrangeFlatFeed(items, specials, bannersForFeed, scratches, placeLead);
+    if (groupedFeed) {
+      items = arrangeFlatFeed(items, specials, bannersForFeed, scratches, placeLead, setup.wideAdRow);
       items.push(...Object.values(rest).flat());
     } else {
       // стирашки — на место офферов и промокодов, равномерно по ленте; у каждой своя категория
@@ -1175,8 +1183,11 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
     // между блоками, во всей ленте — как при первой раскладке
     const flatGrids = setup.mode === 'flat' ? blocks.filter((b) => b.classList.contains('grid')) : [];
     const flatOriginal = new Map(flatGrids.map((g) => [g, [...g.children]]));
-    if (groupedFlat) {
+    if (groupedFeed) {
       for (const [grid, cards] of flatOriginal) grid.hidden = cards.every((card) => card.hidden);
+      for (const block of blocks.filter((b) => b.classList.contains('masonry'))) {
+        block.hidden = masonryItems(block).every((card) => card.hidden);
+      }
       for (let i = extras.length - 1; i >= 0; i--) {
         if (!section.contains(extras[i])) extras.splice(i, 1);
       }
@@ -1203,8 +1214,16 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
       const masonries = [...section.querySelectorAll(':scope > .masonry')];
       if (all) {
         // карточки возвращаются в свои блоки (часть была слита в соседний) — иначе их не измерить
-        masonries.forEach((m) => { m.hidden = false; m.firstElementChild.replaceChildren(...masonryItems(m)); });
-        balanceFeed(section);
+        if (groupedFeed) {
+          for (const m of masonries) {
+            const cards = masonryItems(m);
+            [...m.children].forEach((col, i) => col.replaceChildren(...cards.filter((_, n) => n % 2 === i)));
+            m.hidden = cards.every((card) => card.hidden);
+          }
+        } else {
+          masonries.forEach((m) => { m.hidden = false; m.firstElementChild.replaceChildren(...masonryItems(m)); });
+          balanceFeed(section);
+        }
         return;
       }
       // в категории широкие блоки чужих категорий скрыты — соседние колонки сливаются в одни,
@@ -1238,7 +1257,7 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
       });
     };
     // высоты карточек известны только на экране: раскладываем колонки, когда лента получила размер
-    if (!aligned) {
+    if (!aligned && !groupedFeed) {
       let width = 0;
       new ResizeObserver(([e]) => {
         if (!e.contentRect.width || e.contentRect.width === width) return;
@@ -1372,9 +1391,10 @@ export function buildShelves({ catalog, cards, scratches, promos = [], goods = f
   const parts = [];
   const afterTravel = [];
   if (custom) {
-    const groupedFlat = configurable && !externalControls && custom.mode === 'flat';
-    const setup = groupedFlat ? { ...custom, goods: 25, bigGoods: false } : custom;
-    parts.push(...customParts({ catalog, byOffer, promos: promoPool, scratches, extras, setup, onLink, firstBanner, matchGoodsShare, redeemSwitch: !externalControls, leadOfferId, groupedFlat }));
+    const groupedFeed = configurable && !externalControls
+      && (custom.mode === 'flat' || (custom.simplified && custom.mode === 'mixed'));
+    const setup = groupedFeed ? { ...custom, goods: 25, bigGoods: false } : custom;
+    parts.push(...customParts({ catalog, byOffer, promos: promoPool, scratches, extras, setup, onLink, firstBanner, matchGoodsShare, redeemSwitch: !externalControls, leadOfferId, groupedFeed }));
   }
   else {
     LAYOUT.forEach((s, i) => {

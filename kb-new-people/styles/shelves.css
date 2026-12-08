@@ -751,7 +751,7 @@
   display: grid;
   place-items: center;
   height: 100px;
-  border-radius: var(--r-l);
+  border-radius: var(--r-m);
   overflow: hidden;
 }
 

@@ -64,12 +64,12 @@ export function applyCardLook(node, setup) {
 
 // по умолчанию: ровная лента с обычными полками, название бренда в две строки, у карточки товара только
 // описание, доли категорий — интент «Уход и продукты»
-export function defaultSetup(ids, { simplified = false } = {}) {
+export function defaultSetup(ids, { simplified = false, verified = true } = {}) {
   const weights = intentWeights(INTENTS[0], ids);
   return {
     simplified, mode: 'flat', goods: 20, goodsNetPrice: false, goodsCover: false, bigGoods: false, tinted: false, offerImages: true, offerPicture: true, random: false, delivery: true, hideGrocery: true, moderated: true,
-    nameLines: 2, viewMarks: false, coloredShelves: false,
-    goodsShow: { old: true, brand: false, desc: true, shop: false, verified: true },
+    nameLines: 2, viewMarks: false, coloredShelves: false, wideAdRow: 2,
+    goodsShow: { old: true, brand: false, desc: true, shop: false, verified },
     weights, locked: ids.filter((id) => weights[id] > 0),
   };
 }

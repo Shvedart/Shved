@@ -14,7 +14,7 @@ export function setupScreen({ el, params, nav }) {
   const cats = setupCategories(catalog);
   const ids = cats.map((c) => c.id);
   const saved = store.state.feedSetup;
-  const defaults = defaultSetup(ids, { simplified: true });
+  const defaults = defaultSetup(ids, { simplified: true, verified: false });
   let setup = saved && ids.every((id) => id in saved.weights) ? { ...defaults, ...saved } : defaults;
 
   // ---------- Вид ленты ----------
@@ -56,8 +56,9 @@ export function setupScreen({ el, params, nav }) {
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-checked', String(on));
     }
-    goodsMix.hidden = setup.mode === 'flat';
-    modeHint.textContent = setup.simplified && setup.mode === 'flat'
+    goodsMix.hidden = setup.mode === 'flat' || (setup.simplified && setup.mode === 'mixed');
+    wideAdSelect.disabled = !setup.simplified || setup.mode === 'shelves';
+    modeHint.textContent = setup.simplified && setup.mode !== 'shelves'
       ? 'Восемь карточек между полками: два товара и шесть предложений'
       : modes.find((m) => m.id === setup.mode).hint;
     for (const a of modeAnims) a.classList.toggle('is-on', a.dataset.mode === setup.mode);
@@ -401,12 +402,25 @@ export function setupScreen({ el, params, nav }) {
     h('span', { class: 'setup-label' }, 'Упрощённая лента'),
     simpleInput, h('span', { class: 'setup-switch-track', 'aria-hidden': 'true' }));
 
+  const wideAdSelect = h('select', { class: 'setup-select', 'aria-describedby': 'setup-wide-ad-hint' },
+    [0, 1, 2, 3, 4].map((row) => h('option', { value: String(row) }, String(row))));
+  wideAdSelect.value = String(setup.wideAdRow);
+  wideAdSelect.addEventListener('change', () => {
+    setup = { ...setup, wideAdRow: Number(wideAdSelect.value) };
+    haptics.selection();
+  });
+  const wideAdPosition = h('div', {},
+    h('label', { class: 'setup-switch' },
+      h('span', { class: 'setup-switch-text' }, 'Позиция горизонтального баннера'),
+      h('span', { class: 'setup-select-wrap' }, wideAdSelect)),
+    h('p', { class: 'setup-hint', id: 'setup-wide-ad-hint' }, '0 — перед группой, 1 — после двух карточек, 2 — после четырёх и так далее'));
+
   const goodsMix = h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Товары или офферы'), goods, goodsHint, big);
   el.append(
     h('div', { class: 'setup-inner' },
       h('h1', { class: 'setup-title' }, 'Соберите ленту под себя'),
       h('p', { class: 'setup-sub' }, 'Как показывать предложения и чего в ленте должно быть больше'),
-      h('section', { class: 'setup-block' }, simplifiedFeed),
+      h('section', { class: 'setup-block' }, simplifiedFeed, wideAdPosition),
       h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Вид ленты'), modePics, seg, modeHint, offerPreview, logo, pic, lookHint, tint, pics, offerPicture, nameLines, viewMarks),
       h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Что попадает в ленту'), random, delivery, coloredShelves, GROCERY_CARDS ? grocery : null),
       goodsMix,

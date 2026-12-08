@@ -90,7 +90,7 @@ export function mainScreen({ el, params, nav, entry }) {
   const { catalog } = app;
   const configurableFeed = scenario === 's7';
   const feedSetup = configurableFeed || scenario === 's2'
-    ? { ...defaultSetup(setupCategories(catalog).map((c) => c.id), { simplified: configurableFeed }),
+    ? { ...defaultSetup(setupCategories(catalog).map((c) => c.id), { simplified: configurableFeed, verified: !configurableFeed }),
       ...(configurableFeed ? store.state.feedSetup : null) }
     : null;
   const cfg = catalog.config.main;
