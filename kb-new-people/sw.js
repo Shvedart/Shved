@@ -1,5 +1,5 @@
 // Service worker: оболочка приложения доступна офлайн, картинки партнёров кешируются по мере просмотра.
-const VERSION = 'kb-np-v506';
+const VERSION = 'kb-np-v511';
 const SHELL = [
   './',
   'src/ui/wideAds.js',
@@ -25,6 +25,9 @@ const SHELL = [
   'assets/img/district/district-avatar-2.png',
   'assets/img/district/district-avatar-3.png',
   'assets/img/district/district-map.png',
+  'assets/img/district/district-video.mp4',
+  'assets/img/district/district-poster.jpg',
+  'assets/img/district/pin-tail.svg',
   'assets/video/perekrestok-mandarins.mp4',
   'assets/video/perekrestok-mandarins.webp',
   'src/ui/offerVideo.js',
