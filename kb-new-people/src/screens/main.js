@@ -350,9 +350,18 @@ export function mainScreen({ el, params, nav, entry }) {
 
   const compact = configurableFeed && COMPACT_BENEFITS_S7
     ? compactBenefits(today, nearby, dayEls.length, nav, catalog) : null;
-  const blocks = [pk, favBlock, compact?.cashback || streak, compact?.district || nearby, feedSetup?.simplified && wideAd('checkup'), configurableFeed && popularBrandsShelf(catalog, nav), products, selection];
+  const simplified = configurableFeed && feedSetup.simplified;
+  const blocks = [
+    pk, favBlock, simplified && wideAd('checkup'),
+    compact?.cashback || streak,
+    compact?.district || nearby, simplified && wideAd('pets'),
+    configurableFeed && popularBrandsShelf(catalog, nav),
+    products, simplified && wideAd('medsi'), selection,
+  ];
   el.append(h('div', { class: 'main-inner' }, top, ...blocks));
   const districtVideo = compact?.district.querySelector('video');
+  const districtTravel = simplified ? 12 : 8;
+  districtVideo?.style.setProperty('--district-travel', `${districtTravel}px`);
   if (districtVideo) cleanups.push(mountDistrictVideo(compact.district, el));
   scratches.forEach((c) => c.mount(el));
 
@@ -408,8 +417,8 @@ export function mainScreen({ el, params, nav, entry }) {
         const tile = compact.district.getBoundingClientRect();
         const viewport = el.getBoundingClientRect();
         if (tile.bottom > viewport.top && tile.top < viewport.bottom) {
-          const offset = (viewport.top + viewport.height / 2 - tile.top - tile.height / 2) * 0.025;
-          districtVideo.style.transform = `translateY(${Math.max(-8, Math.min(8, offset))}px)`;
+          const offset = (viewport.top + viewport.height / 2 - tile.top - tile.height / 2) * (0.025 * districtTravel / 8);
+          districtVideo.style.transform = `translateY(${Math.max(-districtTravel, Math.min(districtTravel, offset))}px)`;
         }
       }
       const appbarH = parseFloat(getComputedStyle(el).paddingTop);

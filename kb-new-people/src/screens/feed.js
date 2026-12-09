@@ -9,7 +9,6 @@ import { travelShelf, afishaShelf, autoShelf } from '../ui/shelves.js';
 import { installGoodsChange } from '../ui/goodsChange.js';
 import { toast } from '../ui/toast.js';
 import { openSheet } from '../ui/sheet.js';
-import { wideAd } from '../ui/wideAds.js';
 import { app } from '../app.js';
 import { interleave, GROCERY_CARDS } from '../domain/feedSetup.js';
 
@@ -846,7 +845,7 @@ function balanceColumns(m, heights, items = masonryItems(m)) {
 }
 
 // Ровная лента 07: четыре ряда карточек перед каждой широкой полкой.
-function arrangeFlatFeed(items, specials, banners, scratches, placeLead, wideAdRow) {
+function arrangeFlatFeed(items, specials, banners, scratches, placeLead) {
   const goods = [];
   const offers = [];
   const categoryOnly = [];
@@ -861,7 +860,6 @@ function arrangeFlatFeed(items, specials, banners, scratches, placeLead, wideAdR
   let oi = 0;
   let gi = 0;
   let si = 0;
-  const wideAds = banners === null ? ['pets', 'medsi', Math.random() < 0.5 ? 'ski' : 'hotel'] : [];
   while ((banners === null || banners.length) && goods.length - gi >= 2 && (!specials.length || group < specials.length)) {
     const scratch = (group + 1) % 3 === 0 ? scratches[si] : null;
     const offerCount = 6 - Number(banners !== null) - Number(Boolean(scratch));
@@ -888,12 +886,6 @@ function arrangeFlatFeed(items, specials, banners, scratches, placeLead, wideAdR
       cards.splice(second, 0, goods[gi++]);
     } else {
       cards.splice(goodsRow * 2, 0, goods[gi++], goods[gi++]);
-    }
-    const wide = wideAds[group];
-    if (wide) {
-      const ad = wideAd(wide);
-      ad.classList.add('is-special');
-      cards.splice(wideAdRow * 2, 0, ad);
     }
     blocks.push(...cards);
     const shelf = specials[group++]?.el;
@@ -1088,7 +1080,7 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
     items.push(...tailOrder.map((c) => plan[c].tail[(tailTaken[c] = (tailTaken[c] || 0) + 1) - 1]));
     const aligned = setup.bigGoods || setup.mode === 'flat';
     if (groupedFeed) {
-      items = arrangeFlatFeed(items, specials, bannersForFeed, scratches, placeLead, setup.wideAdRow);
+      items = arrangeFlatFeed(items, specials, bannersForFeed, scratches, placeLead);
       items.push(...Object.values(rest).flat());
     } else {
       // стирашки — на место офферов и промокодов, равномерно по ленте; у каждой своя категория

@@ -2146,40 +2146,6 @@
   margin: -4px 0 12px;
 }
 
-.setup-select-wrap {
-  position: relative;
-  flex: none;
-}
-
-.setup-select-wrap::after {
-  content: '';
-  position: absolute;
-  inset-inline-end: var(--sp-3);
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  border: solid var(--c-text-secondary);
-  border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
-}
-
-.setup-select {
-  appearance: none;
-  display: block;
-  min-width: 64px;
-  padding: var(--sp-2) var(--sp-8) var(--sp-2) var(--sp-3);
-  border: 0;
-  border-radius: var(--r-xs);
-  background: var(--c-fill-strong);
-  color: var(--c-text);
-  font: inherit;
-}
-
-.setup-select-wrap:has(.setup-select:disabled) {
-  opacity: 0.5;
-}
-
 /* переключатель вида ленты — сегменты на сером фоне */
 .setup-seg {
   display: grid;
@@ -2581,9 +2547,9 @@
 
 .district-video {
   position: absolute;
-  inset: -8px 0;
+  inset: calc(-1 * var(--district-travel, 8px)) 0;
   width: 100%;
-  height: calc(100% + 16px);
+  height: calc(100% + 2 * var(--district-travel, 8px));
   object-fit: cover;
   z-index: -2;
   pointer-events: none;
