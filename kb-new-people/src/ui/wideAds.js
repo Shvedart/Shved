@@ -48,7 +48,7 @@ export function wideAd(id) {
     h('div', { class: 'wide-ad-art', 'aria-hidden': 'true' }, ad.layers.map((name) =>
       img(ASSETS + name + '.webp', { cls: 'wide-ad-image wide-ad-image-' + name, alt: '', lazy: false }))),
     button({ class: 'wide-ad-body', onClick: () => toast('Предложение откроется в приложении') },
-      h('span', { class: 'wide-ad-title' }, lines(ad.title)),
+      h('span', { class: 'card-title' }, lines(ad.title)),
       h('span', { class: 'wide-ad-subtitle' }, lines(ad.subtitle))),
     id === 'pets' && img(ASSETS + 'pets-logo.svg', { cls: 'wide-ad-pets-logo', alt: '', lazy: false }),
     ad.medical && h('p', { class: 'wide-ad-warning' }, 'Имеются противопоказания', h('br'), 'Проконсультируйтесь со специалистом'),

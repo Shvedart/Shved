@@ -1451,7 +1451,11 @@
   margin-inline: var(--gutter);
   border-radius: var(--r-l);
   color: #000;
+  transition: transform var(--dur-press) var(--ease-out);
 }
+
+.wide-ad:has(> .wide-ad-body.is-pressed) { transform: scale(0.95); }
+.wide-ad > .wide-ad-body.is-pressed { transform: none; }
 .wide-ad-checkup { background: linear-gradient(254deg, #5af34b, #5ff0ad); }
 .wide-ad-pets { background: #f7e4d8; }
 .wide-ad-medsi { background: #e0e0e0; }
@@ -1469,10 +1473,6 @@
   padding: var(--sp-4) var(--sp-8) 28px var(--sp-5);
   text-align: left;
 }
-.wide-ad-title { font: 700 20px/24px var(--font-text); letter-spacing: -.41px; }
-.wide-ad-checkup .wide-ad-title,
-.wide-ad-pets .wide-ad-title,
-.wide-ad-ski .wide-ad-title { font: 600 17px/20px var(--font-text); }
 .wide-ad-subtitle { font: 15px/18px var(--font-text); letter-spacing: -.24px; }
 .wide-ad-hotel .wide-ad-body { padding-bottom: var(--sp-5); }
 
@@ -1514,4 +1514,4 @@
 .wide-ad-legal { bottom: 8px; font-size: 4px; line-height: 1.1; }
 .wide-ad-medsi .wide-ad-warning { bottom: var(--sp-1); }
 .wide-ad-medsi .wide-ad-legal { bottom: 19px; }
-.wide-ad-label { position: absolute; bottom: 20px; right: var(--sp-4); padding-inline: var(--sp-1); border-radius: var(--r-pill); background: rgba(0,0,0,.2); color: #fff; font-size: 6px; }
+.wide-ad-label { position: absolute; bottom: 20px; right: var(--sp-4); padding-inline: var(--sp-1); border-radius: var(--r-pill); background: rgba(0,0,0,.2); color: #fff; font-size: 6px; pointer-events: none; }

@@ -8,6 +8,7 @@ import { bannerCard, cardHeader, goodsCard, linkButton, productCard } from '../u
 import { travelShelf, afishaShelf, autoShelf } from '../ui/shelves.js';
 import { installGoodsChange } from '../ui/goodsChange.js';
 import { toast } from '../ui/toast.js';
+import { wideAd } from '../ui/wideAds.js';
 import { openSheet } from '../ui/sheet.js';
 import { app } from '../app.js';
 import { interleave, GROCERY_CARDS } from '../domain/feedSetup.js';
@@ -860,6 +861,7 @@ function arrangeFlatFeed(items, specials, banners, scratches, placeLead) {
   let oi = 0;
   let gi = 0;
   let si = 0;
+  const wideAds = banners === null ? ['ski', 'hotel'] : [];
   while ((banners === null || banners.length) && goods.length - gi >= 2 && (!specials.length || group < specials.length)) {
     const scratch = (group + 1) % 3 === 0 ? scratches[si] : null;
     const offerCount = 6 - Number(banners !== null) - Number(Boolean(scratch));
@@ -886,6 +888,11 @@ function arrangeFlatFeed(items, specials, banners, scratches, placeLead) {
       cards.splice(second, 0, goods[gi++]);
     } else {
       cards.splice(goodsRow * 2, 0, goods[gi++], goods[gi++]);
+    }
+    if (wideAds[group]) {
+      const ad = wideAd(wideAds[group]);
+      ad.classList.add('is-special');
+      cards.splice(4, 0, ad);
     }
     blocks.push(...cards);
     const shelf = specials[group++]?.el;
