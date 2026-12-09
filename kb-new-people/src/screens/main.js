@@ -49,6 +49,8 @@ function popularBrandsShelf(catalog, nav) {
 const COMPACT_BENEFITS_S7 = true;
 const DISTRICT_VIDEO_S7 = true;
 const DISTRICT_ASSETS = 'assets/img/district';
+// Для возврата к зимнему городу: district-video и district-poster.
+const DISTRICT_MEDIA = { video: 'district-city.mp4', poster: 'district-city.jpg' };
 
 function districtVideoCard(catalog, nav) {
   const brands = ['magnit', 'perekrestok', 'pyaterochka'];
@@ -67,12 +69,12 @@ function districtVideoCard(catalog, nav) {
       h('span', { class: 'district-pin-rate' }, `Кэшбэк ${offer.cashback}`)),
     h('img', { class: 'district-pin-tail', src: `${DISTRICT_ASSETS}/pin-tail.svg`, alt: '' }));
   const video = h('video', { class: 'district-video', playsinline: true, muted: true, loop: true,
-    poster: `${DISTRICT_ASSETS}/district-poster.jpg`, 'aria-hidden': 'true' });
+    poster: `${DISTRICT_ASSETS}/${DISTRICT_MEDIA.poster}`, 'aria-hidden': 'true' });
   video.muted = true;
   return h('section', { class: 'card district-video-card' }, video,
     cardHeader({ title: 'Кэшбэк рядом', subtitle: 'Ищите выгоду на улицах города' }),
     h('div', { class: 'district-pin-map' }, offers.map(pin)),
-    h('div', { class: 'district-video-footer' },
+    h('div', { class: 'district-video-footer', hidden: true },
       button({ class: 'delivery-order', onClick: () => {
         const body = h('div', null, offers.map(({ offer }) => cell(offer)));
         const sheet = openSheet({ title: 'Кэшбэк на районе', body });
@@ -93,7 +95,7 @@ function mountDistrictVideo(card, viewport) {
       return;
     }
     // Blob нужен Safari на сервере превью без поддержки Range.
-    download ||= fetch(`${DISTRICT_ASSETS}/district-video.mp4`, { signal: controller.signal })
+    download ||= fetch(`${DISTRICT_ASSETS}/${DISTRICT_MEDIA.video}`, { signal: controller.signal })
       .then((response) => response.ok ? response.blob() : null).catch(() => null);
     download.then((blob) => {
       if (!blob || controller.signal.aborted || !visible || document.hidden) return;

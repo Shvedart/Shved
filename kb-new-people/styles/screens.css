@@ -2539,9 +2539,10 @@
 .compact-benefit-open { position: absolute; inset: 0; width: 100%; border-radius: inherit; }
 
 .district-video-card {
+  --district-header-bg: #dedfdd;
   position: relative;
   isolation: isolate;
-  background: #d3d2ee;
+  background: var(--district-header-bg);
   box-shadow: none;
 }
 
@@ -2560,12 +2561,12 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(#d3d2ee 0, #d3d2eeeb 48px, transparent 124px);
+  background: linear-gradient(var(--district-header-bg) 0, #dedfddeb 48px, transparent 148px);
   pointer-events: none;
 }
 
 .district-video-card .card-subtitle { color: var(--c-text); }
-.district-pin-map { position: relative; height: 165px; margin-inline: var(--sp-4); }
+.district-pin-map { position: relative; height: 193px; margin-inline: var(--sp-4); }
 .district-pin {
   position: absolute;
   display: flex;
@@ -2579,9 +2580,9 @@
   white-space: nowrap;
 }
 
-.district-pin-1 { left: 2px; top: 13px; }
-.district-pin-2 { left: min(51.5%, calc(100% - 130px)); top: 32px; }
-.district-pin-3 { left: 20%; top: 86px; }
+.district-pin-1 { left: 2px; top: 45px; }
+.district-pin-2 { left: min(51.5%, calc(100% - 130px)); top: 64px; }
+.district-pin-3 { left: 20%; top: 118px; }
 .district-pin-logo {
   position: relative;
   width: 32px;
