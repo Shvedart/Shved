@@ -11,7 +11,7 @@ import { toast } from '../ui/toast.js';
 import { wideAd } from '../ui/wideAds.js';
 import { openSheet } from '../ui/sheet.js';
 import { app } from '../app.js';
-import { interleave, GROCERY_CARDS } from '../domain/feedSetup.js';
+import { interleave, goodsPerGroup, GROCERY_CARDS } from '../domain/feedSetup.js';
 
 // Порядок ленты. offers — смысловая полка: категория каталога, при необходимости — фильтр по названию;
 // scratch — номер скретч-карточки (по SCRATCH_PRIZES в main.js), тогда офферов три.
@@ -846,7 +846,7 @@ function balanceColumns(m, heights, items = masonryItems(m)) {
 }
 
 // Ровная лента 07: четыре ряда карточек перед каждой широкой полкой.
-function arrangeFlatFeed(items, specials, banners, scratches, placeLead) {
+function arrangeFlatFeed(items, specials, banners, scratches, placeLead, goodsCount) {
   const goods = [];
   const offers = [];
   const categoryOnly = [];
@@ -862,32 +862,30 @@ function arrangeFlatFeed(items, specials, banners, scratches, placeLead) {
   let gi = 0;
   let si = 0;
   const wideAds = banners === null ? ['ski', 'hotel'] : [];
-  while ((banners === null || banners.length) && goods.length - gi >= 2 && (!specials.length || group < specials.length)) {
-    const scratch = (group + 1) % 3 === 0 ? scratches[si] : null;
-    const offerCount = 6 - Number(banners !== null) - Number(Boolean(scratch));
+  while (goods.length - gi >= goodsCount && (!specials.length || group < specials.length)) {
+    const otherCount = 8 - goodsCount;
+    const ad = otherCount && banners?.length ? bannerCard(banners[group % banners.length]) : null;
+    const scratch = otherCount - Number(Boolean(ad)) >= 2 && (group + 1) % 3 === 0 ? scratches[si] : null;
+    const offerCount = otherCount - Number(Boolean(ad)) - Number(Boolean(scratch));
     if (offers.length - oi < offerCount) break;
     const cards = offers.slice(oi, oi + offerCount);
     oi += offerCount;
-    const ad = banners && bannerCard(banners[group % banners.length]);
-    const adSlot = (group * 5 + 2) % 6;
     if (scratch) {
       scratch.dataset.cat = cards.at(-1).dataset.cat;
-      si++;
-      const scratchSlot = (adSlot + 4 + si % 2) % 6;
-      cards.splice(Math.min(scratchSlot, adSlot), 0, scratchSlot < adSlot ? scratch : ad);
-      cards.splice(Math.max(scratchSlot, adSlot), 0, scratchSlot < adSlot ? ad : scratch);
-    } else if (ad) {
-      cards.splice(adSlot, 0, ad);
+      cards.splice((group + si++) % (cards.length + 1), 0, scratch);
     }
-    const goodsRow = (group + 1) % 4;
-    if (banners === null) {
-      // По одному товару в каждой половине группы и в разных колонках.
-      const first = group % 4;
-      const second = 4 + ((first + 1 + 2 * (group % 2)) % 4);
-      cards.splice(first, 0, goods[gi++]);
-      cards.splice(second, 0, goods[gi++]);
-    } else {
-      cards.splice(goodsRow * 2, 0, goods[gi++], goods[gi++]);
+    if (ad) cards.splice((group * 5 + 2) % (cards.length + 1), 0, ad);
+
+    // Расселяем товары по разным рядам, насколько позволяет их количество.
+    const first = group % 4;
+    const second = (first + 1 + 2 * (group % 2)) % 4;
+    const positions = [first, 4 + second];
+    for (const pos of [3, 6, 0, 5, 2, 7, 1, 4]) {
+      if (!positions.some((used) => Math.floor(used / 2) === Math.floor(pos / 2))) positions.push(pos);
+    }
+    for (let pos = 0; pos < 8; pos++) if (!positions.includes(pos)) positions.push(pos);
+    for (const pos of positions.slice(0, goodsCount).sort((a, b) => a - b)) {
+      cards.splice(pos, 0, goods[gi++]);
     }
     if (wideAds[group]) {
       const ad = wideAd(wideAds[group]);
@@ -1094,7 +1092,7 @@ function customParts({ catalog, byOffer, promos, scratches: allScratches = [], e
     items.push(...tailOrder.map((c) => plan[c].tail[(tailTaken[c] = (tailTaken[c] || 0) + 1) - 1]));
     const aligned = setup.bigGoods || setup.mode === 'flat';
     if (groupedFeed) {
-      items = arrangeFlatFeed(items, specials, bannersForFeed, scratches, placeLead);
+      items = arrangeFlatFeed(items, specials, bannersForFeed, scratches, placeLead, goodsPerGroup(setup.goods));
       items.push(...Object.values(rest).flat());
     } else {
       // стирашки — на место офферов и промокодов, равномерно по ленте; у каждой своя категория
@@ -1399,7 +1397,7 @@ export function buildShelves({ catalog, cards, scratches, promos = [], goods = f
   if (custom) {
     const groupedFeed = configurable && !externalControls
       && (custom.mode === 'flat' || (custom.simplified && custom.mode === 'mixed'));
-    const setup = groupedFeed ? { ...custom, goods: 25, bigGoods: false } : custom;
+    const setup = groupedFeed ? { ...custom, goods: goodsPerGroup(custom.goods) * 12.5, bigGoods: false } : custom;
     parts.push(...customParts({ catalog, byOffer, promos: promoPool, scratches, extras, setup, onLink, firstBanner, matchGoodsShare, redeemSwitch: !externalControls, leadOfferId, groupedFeed }));
   }
   else {

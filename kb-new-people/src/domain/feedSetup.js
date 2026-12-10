@@ -74,6 +74,8 @@ export function defaultSetup(ids, { simplified = false, verified = true } = {}) 
   };
 }
 
+export const goodsPerGroup = (percent) => Math.round(percent * 8 / 100);
+
 // Ставит категории id долю value; остаток делят нетронутые категории пропорционально их долям.
 // Если нетронутых не осталось, остаток раздаётся тронутым, кроме той, что меняем сейчас.
 export function setWeight(setup, id, value) {

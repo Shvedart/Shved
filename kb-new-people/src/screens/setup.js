@@ -5,7 +5,7 @@ import { h, button } from '../core/dom.js';
 import { haptics } from '../core/haptics.js';
 import { store } from '../core/store.js';
 import { primaryButton, offerCard, goodsCard, promoCard } from '../ui/components.js';
-import { setupCategories, INTENTS, intentWeights, LOGO_SIZES, LOGO_DEFAULT, PIC_DEFAULT, applyCardLook, defaultSetup, evenWeights, setWeight, GROCERY_CARDS } from '../domain/feedSetup.js';
+import { setupCategories, INTENTS, intentWeights, LOGO_SIZES, LOGO_DEFAULT, PIC_DEFAULT, applyCardLook, defaultSetup, evenWeights, setWeight, goodsPerGroup, GROCERY_CARDS } from '../domain/feedSetup.js';
 import { app } from '../app.js';
 
 export function setupScreen({ el, params, nav }) {
@@ -56,9 +56,10 @@ export function setupScreen({ el, params, nav }) {
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-checked', String(on));
     }
-    goodsMix.hidden = setup.mode === 'flat' || (setup.simplified && setup.mode === 'mixed');
-    modeHint.textContent = setup.simplified && setup.mode !== 'shelves'
-      ? 'Восемь карточек между полками: два товара и шесть предложений'
+    big.hidden = groupedMode();
+    goodsHint.textContent = goodsText(setup.goods);
+    modeHint.textContent = groupedMode()
+      ? 'Восемь карточек между полками'
       : modes.find((m) => m.id === setup.mode).hint;
     for (const a of modeAnims) a.classList.toggle('is-on', a.dataset.mode === setup.mode);
   }
@@ -332,7 +333,10 @@ export function setupScreen({ el, params, nav }) {
       h('span', { class: 'setup-switch-text' }, h('span', { class: 'setup-label' }, part.label), part.hint ? h('span', { class: 'setup-hint' }, part.hint) : null),
       input, h('span', { class: 'setup-switch-track', 'aria-hidden': 'true' }));
   });
-  const goodsText = (v) => `${v}% товаров и ${100 - v}% офферов, промокодов и подборок`;
+  const groupedMode = () => setup.mode === 'flat' || (setup.simplified && setup.mode === 'mixed');
+  const goodsText = (v) => groupedMode()
+    ? `Товаров из восьми: ${goodsPerGroup(v)}. Остальные места займут предложения.`
+    : `${v}% товаров и ${100 - v}% офферов, промокодов и подборок`;
   const goodsHint = h('p', { class: 'setup-hint' }, goodsText(setup.goods));
 
   // ---------- Доли категорий ----------
