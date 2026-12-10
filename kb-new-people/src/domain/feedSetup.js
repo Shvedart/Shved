@@ -68,7 +68,7 @@ export function defaultSetup(ids, { simplified = false, verified = true } = {}) 
   const weights = intentWeights(INTENTS[0], ids);
   return {
     simplified, mode: 'flat', goods: 20, goodsNetPrice: false, goodsCover: false, bigGoods: false, tinted: false, offerImages: true, offerPicture: true, random: false, delivery: true, hideGrocery: true, moderated: true,
-    nameLines: 2, viewMarks: false, coloredShelves: false,
+    nameLines: 2, viewMarks: false, coloredShelves: false, cartHighlights: false,
     goodsShow: { old: true, brand: false, desc: true, shop: false, verified },
     weights, locked: ids.filter((id) => weights[id] > 0),
   };

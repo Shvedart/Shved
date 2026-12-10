@@ -1,5 +1,5 @@
 // Service worker: оболочка приложения доступна офлайн, картинки партнёров кешируются по мере просмотра.
-const VERSION = 'kb-np-v521';
+const VERSION = 'kb-np-v522';
 const SHELL = [
   './',
   'src/ui/wideAds.js',

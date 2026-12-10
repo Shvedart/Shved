@@ -389,11 +389,22 @@ export function setupScreen({ el, params, nav }) {
   });
 
   const simpleInput = h('input', { class: 'setup-switch-input', type: 'checkbox', role: 'switch' });
+  const cartInput = h('input', { class: 'setup-switch-input', type: 'checkbox', role: 'switch' });
+  cartInput.checked = setup.cartHighlights === true;
+  cartInput.addEventListener('change', () => {
+    setup = { ...setup, cartHighlights: cartInput.checked };
+    haptics.selection();
+  });
+  const cartHighlights = h('label', { class: 'setup-switch' },
+    h('span', { class: 'setup-switch-text' },
+      h('span', { class: 'setup-label' }, 'Пробросы из корзины'),
+      h('span', { class: 'setup-hint' }, 'Выделять товары, у которых снизилась цена или вырос кэшбэк')),
+    cartInput, h('span', { class: 'setup-switch-track', 'aria-hidden': 'true' }));
   simpleInput.checked = setup.simplified === true;
-  delivery.hidden = simpleInput.checked;
+  delivery.hidden = cartHighlights.hidden = simpleInput.checked;
   simpleInput.addEventListener('change', () => {
     setup = { ...setup, simplified: simpleInput.checked };
-    delivery.hidden = simpleInput.checked;
+    delivery.hidden = cartHighlights.hidden = simpleInput.checked;
     syncMode();
     haptics.selection();
   });
@@ -408,7 +419,7 @@ export function setupScreen({ el, params, nav }) {
       h('p', { class: 'setup-sub' }, 'Как показывать предложения и чего в ленте должно быть больше'),
       h('section', { class: 'setup-block' }, simplifiedFeed),
       h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Вид ленты'), modePics, seg, modeHint, offerPreview, logo, pic, lookHint, tint, pics, offerPicture, nameLines, viewMarks),
-      h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Что попадает в ленту'), random, delivery, coloredShelves, GROCERY_CARDS ? grocery : null),
+      h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Что попадает в ленту'), random, delivery, cartHighlights, coloredShelves, GROCERY_CARDS ? grocery : null),
       goodsMix,
       h('section', { class: 'setup-block' }, h('h2', { class: 'setup-block-title' }, 'Карточка товара'), goodsPreview, netPrice, cover, moderated, goodsParts),
       h('section', { class: 'setup-block' },

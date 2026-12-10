@@ -407,7 +407,8 @@ export function mainScreen({ el, params, nav, entry }) {
   // лента 07: зелёные галочки «просмотрено» на офферах при скролле, как после тура
   if (scenario === 's7') requestAnimationFrame(() => startViewMarks(el));
   cleanups.push(() => shelves?.destroy());
-  const goodsChanges = feedSetup && !feedSetup.simplified ? watchGoodsChanges(el) : null;
+  const goodsChanges = feedSetup && !feedSetup.simplified && (!configurableFeed || feedSetup.cartHighlights === true)
+    ? watchGoodsChanges(el) : null;
   cleanups.push(() => goodsChanges?.destroy());
 
   // ---------- Апп-бар при скролле ----------

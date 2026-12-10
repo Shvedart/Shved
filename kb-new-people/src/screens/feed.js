@@ -1490,7 +1490,7 @@ export function buildShelves({ catalog, cards, scratches, promos = [], goods = f
   }
 
   const root = h('div', { class: `shelves${custom && custom.coloredShelves === true ? ' colored-shelves' : ''}`, dataset: { tourCards: 'selection' } }, parts);
-  if (custom && !custom.simplified) {
+  if (custom && !custom.simplified && (!configurable || custom.cartHighlights === true)) {
     // Считаем порядок чтения, а не DOM независимых колонок Pinterest.
     const ordered = parts.flatMap((part) => part.classList.contains('shelf-mixed')
       ? [...part.children].flatMap((block) => block.classList.contains('masonry') ? masonryItems(block) : [...block.querySelectorAll('.ocard, .promo, .goods, .banner')])
