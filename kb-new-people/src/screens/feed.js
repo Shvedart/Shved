@@ -901,14 +901,21 @@ function arrangeFlatFeed(items, specials, banners, scratches, placeLead) {
       blocks.push(shelf);
     }
   }
-  // Широкая полка остаётся в ленте, даже если на неё не хватило полной группы.
+  const remaining = group ? [...offers.slice(oi), ...goods.slice(gi)] : items.filter((card) => !card.dataset.only);
+  if (!group) placeLead(remaining);
+  // Если полной группы не хватило, оставляем хотя бы ряд между широкими полками.
   for (const { el } of specials.slice(group)) {
+    if (blocks.at(-1)?.classList.contains('is-special') && remaining.length >= 2) {
+      const offerAt = remaining.findIndex((card) => card.dataset.offer);
+      const row = [remaining.splice(Math.max(0, offerAt), 1)[0]];
+      const goodsAt = remaining.findIndex((card) => card.classList.contains('goods'));
+      row.push(remaining.splice(Math.max(0, goodsAt), 1)[0]);
+      blocks.push(...row);
+    }
     el.classList.add('is-special');
     blocks.push(el);
   }
-  const remaining = group ? [...offers.slice(oi), ...goods.slice(gi)] : items.filter((card) => !card.dataset.only);
   if (group) for (const card of remaining) card.dataset.only = card.dataset.cat;
-  else placeLead(remaining);
   return [...blocks, ...remaining, ...categoryOnly];
 }
 
@@ -1529,11 +1536,12 @@ export function buildShelves({ catalog, cards, scratches, promos = [], goods = f
       }
       if (trip) {
         visible.splice(visible.indexOf(trip), 1);
-        // Между горячими билетами и направлениями оставляем обычный блок.
+        // По соседству с путешествиями нужна сетка, а не другая широкая полка.
+        const wide = (el) => el?.matches('.is-special, .hot-flights, .fc-hero');
         const slots = visible.map((_, i) => i)
-          .filter((i) => i > 0 && visible[i - 1] !== hot && visible[i] !== hot);
-        // При фильтрации иногда остаётся только один блок между полками.
-        if (!slots.length && visible.length > 1 && visible.at(-1) !== hot) slots.push(visible.length);
+          .filter((i) => i > 0 && !wide(visible[i - 1]) && !wide(visible[i]));
+        if (visible.length && !wide(visible.at(-1))) slots.push(visible.length);
+        if (!slots.length && visible.length && !wide(visible[0])) slots.push(0);
         if (slots.length) {
           const original = [...container.children].filter((el) => !el.hidden).indexOf(trip);
           const at = slots.reduce((best, i) => Math.abs(i - original) < Math.abs(best - original) ? i : best);
