@@ -14,6 +14,7 @@ import { startTour, startViewMarks, stopViewMarks } from './tour.js';
 import { applyCardLook, defaultSetup, setupCategories } from '../domain/feedSetup.js';
 import { openSheet } from '../ui/sheet.js';
 import { watchGoodsChanges } from '../ui/goodsChange.js';
+import { mountDistrictScene } from '../ui/districtScene.js';
 import { mountOfferVideo } from '../ui/offerVideo.js';
 import { app } from '../app.js';
 import { mountLiquidFill } from '../../offer-feed-lab/src/ui/liquidFill.js';
@@ -47,80 +48,15 @@ function popularBrandsShelf(catalog, nav) {
 
 // Эксперимент с компактными блоками из New KB.
 const COMPACT_BENEFITS_S7 = true;
-const DISTRICT_VIDEO_S7 = true;
-const DISTRICT_ASSETS = 'assets/img/district';
-// Для возврата к зимнему городу: district-video и district-poster.
-const DISTRICT_MEDIA = { video: 'district-city.mp4', poster: 'district-city.jpg' };
-
-function districtVideoCard(catalog, nav) {
-  const brands = ['magnit', 'perekrestok', 'pyaterochka'];
-  const offers = brands.flatMap((id, index) => {
-    const brand = catalog.getBrand(id);
-    const offer = catalog.offersOfBrand(id).find((item) => item.type === 'cashback');
-    return brand && offer ? [{ brand, offer, index }] : [];
-  });
-  const pin = ({ brand, offer, index }) => button({
-    class: `district-pin district-pin-${index + 1}`,
-    onClick: () => nav.push(`/offer/${offer.id}`),
-  },
-    h('span', { class: 'district-pin-logo', 'aria-hidden': 'true' },
-      img(offer.logo || brand.logo, { alt: '', width: 32, height: 32, fallback: brand.name })),
-    h('span', { class: 'district-pin-copy' }, brand.name,
-      h('span', { class: 'district-pin-rate' }, `Кэшбэк ${offer.cashback}`)),
-    h('img', { class: 'district-pin-tail', src: `${DISTRICT_ASSETS}/pin-tail.svg`, alt: '' }));
-  const video = h('video', { class: 'district-video', playsinline: true, muted: true, loop: true,
-    poster: `${DISTRICT_ASSETS}/${DISTRICT_MEDIA.poster}`, 'aria-hidden': 'true' });
-  video.muted = true;
-  return h('section', { class: 'card district-video-card' }, video,
+const DISTRICT_SCENE_S7 = true;
+function districtSceneCard() {
+  return h('section', { class: 'card district-scene-card' },
+    h('div', { class: 'district-scene', 'aria-hidden': 'true' }),
     cardHeader({ title: 'Кэшбэк рядом', subtitle: 'Ищите выгоду на улицах города' }),
-    h('div', { class: 'district-pin-map' }, offers.map(pin)),
-    h('div', { class: 'district-video-footer', hidden: true },
-      button({ class: 'delivery-order', onClick: () => {
-        const body = h('div', null, offers.map(({ offer }) => cell(offer)));
-        const sheet = openSheet({ title: 'Кэшбэк на районе', body });
-        body.addEventListener('click', () => sheet.close({ instant: true }), { capture: true });
-      } }, 'Все предложения рядом')));
+    h('div', { class: 'district-pin-map' }));
 }
 
-function mountDistrictVideo(card, viewport) {
-  const video = card.querySelector('video');
-  if (!video || reducedMotion()) return () => {};
-  const controller = new AbortController();
-  let download;
-  let url;
-  let visible = false;
-  function sync() {
-    if (!visible || document.hidden) {
-      video.pause();
-      return;
-    }
-    // Blob нужен Safari на сервере превью без поддержки Range.
-    download ||= fetch(`${DISTRICT_ASSETS}/${DISTRICT_MEDIA.video}`, { signal: controller.signal })
-      .then((response) => response.ok ? response.blob() : null).catch(() => null);
-    download.then((blob) => {
-      if (!blob || controller.signal.aborted || !visible || document.hidden) return;
-      if (!url) video.src = url = URL.createObjectURL(blob);
-      if (video.paused) video.play().catch(() => {});
-    });
-  }
-  const observer = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    sync();
-  }, { root: viewport, threshold: 0.1 });
-  observer.observe(card);
-  document.addEventListener('visibilitychange', sync);
-  return () => {
-    controller.abort();
-    observer.disconnect();
-    document.removeEventListener('visibilitychange', sync);
-    video.pause();
-    video.removeAttribute('src');
-    video.load();
-    if (url) URL.revokeObjectURL(url);
-  };
-}
-
-function compactBenefits(today, nearby, streakDays, nav, catalog) {
+function compactBenefits(today, nearby, streakDays, nav) {
   const count = store.state.streak.day1 ? 1 : 0;
   const progress = h('div', { class: 'compact-benefit-progress', role: 'progressbar',
     'aria-label': 'Дней до подарка', 'aria-valuemin': 0, 'aria-valuemax': streakDays, 'aria-valuenow': count },
@@ -146,7 +82,7 @@ function compactBenefits(today, nearby, streakDays, nav, catalog) {
       progress));
 
   const openNearby = () => openSheet({ title: 'Кэшбэк на районе', body: nearby.querySelector('.nearby-list').cloneNode(true) });
-  const district = DISTRICT_VIDEO_S7 ? districtVideoCard(catalog, nav) : h('section', { class: 'card compact-benefit compact-benefit-district' },
+  const district = DISTRICT_SCENE_S7 ? districtSceneCard() : h('section', { class: 'card compact-benefit compact-benefit-district' },
     cardHeader({ title: ['Кэшбэк', h('br'), 'на районе'], subtitle: 'Выгода рядом с вами',
       aside: h('div', { class: 'compact-benefit-avatars', 'aria-hidden': 'true' },
         [1, 2, 3].map((n) => img(`assets/img/district/district-avatar-${n}.png`, {
@@ -351,7 +287,7 @@ export function mainScreen({ el, params, nav, entry }) {
   }
 
   const compact = configurableFeed && COMPACT_BENEFITS_S7
-    ? compactBenefits(today, nearby, dayEls.length, nav, catalog) : null;
+    ? compactBenefits(today, nearby, dayEls.length, nav) : null;
   const simplified = configurableFeed && feedSetup.simplified;
   const blocks = [
     pk, favBlock, simplified && wideAd('checkup'),
@@ -361,10 +297,9 @@ export function mainScreen({ el, params, nav, entry }) {
     products, simplified && wideAd('medsi'), selection,
   ];
   el.append(h('div', { class: 'main-inner' }, top, ...blocks));
-  const districtVideo = compact?.district.querySelector('video');
-  const districtTravel = simplified ? 12 : 8;
-  districtVideo?.style.setProperty('--district-travel', `${districtTravel}px`);
-  if (districtVideo) cleanups.push(mountDistrictVideo(compact.district, el));
+  if (compact?.district.querySelector('.district-scene')) {
+    cleanups.push(mountDistrictScene(compact.district, el, catalog, nav));
+  }
   scratches.forEach((c) => c.mount(el));
 
   // ---------- Лента полками ----------
@@ -416,14 +351,6 @@ export function mainScreen({ el, params, nav, entry }) {
   const onScroll = () => {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
-      if (districtVideo && !reducedMotion()) {
-        const tile = compact.district.getBoundingClientRect();
-        const viewport = el.getBoundingClientRect();
-        if (tile.bottom > viewport.top && tile.top < viewport.bottom) {
-          const offset = (viewport.top + viewport.height / 2 - tile.top - tile.height / 2) * (0.025 * districtTravel / 8);
-          districtVideo.style.transform = `translateY(${Math.max(-districtTravel, Math.min(districtTravel, offset))}px)`;
-        }
-      }
       const appbarH = parseFloat(getComputedStyle(el).paddingTop);
       const scrolledTitle = el.scrollTop > top.offsetHeight * 0.5;
       const favBottom = favBlock.getBoundingClientRect().bottom - el.getBoundingClientRect().top;

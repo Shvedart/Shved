@@ -2538,71 +2538,26 @@
 .compact-benefit-district .card-header { align-items: flex-start; }
 .compact-benefit-open { position: absolute; inset: 0; width: 100%; border-radius: inherit; }
 
-.district-video-card {
-  --district-header-bg: #dedfdd;
+.district-scene-card {
   position: relative;
   isolation: isolate;
-  background: var(--district-header-bg);
+  background: #dedfdd;
   box-shadow: none;
 }
 
-.district-video {
+.district-scene {
   position: absolute;
-  inset: calc(-1 * var(--district-travel, 8px)) 0;
-  width: 100%;
-  height: calc(100% + 2 * var(--district-travel, 8px));
-  object-fit: cover;
+  inset: 0;
+  background: url('../assets/img/district/winter/poster.webp') center / cover no-repeat;
   z-index: -2;
   pointer-events: none;
 }
 
-.district-video-card::before {
-  content: '';
+.district-scene-card .card-subtitle { color: var(--c-text); }
+.district-pin-map { height: 193px; }
+.district-pin-hit {
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(var(--district-header-bg) 0, #dedfddeb 48px, transparent 148px);
-  pointer-events: none;
-}
-
-.district-video-card .card-subtitle { color: var(--c-text); }
-.district-pin-map { position: relative; height: 193px; margin-inline: var(--sp-4); }
-.district-pin {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 2px var(--sp-3) 2px 2px;
-  background: var(--c-bg);
-  border-radius: var(--r-pill);
-  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, .1));
-  white-space: nowrap;
-}
-
-.district-pin-1 { left: 2px; top: 45px; }
-.district-pin-2 { left: min(51.5%, calc(100% - 130px)); top: 64px; }
-.district-pin-3 { left: 20%; top: 118px; }
-.district-pin-logo {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  border-radius: 50%;
-  overflow: hidden;
-  background: var(--c-fill);
-}
-.district-pin-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.district-pin-copy { display: grid; text-align: left; font-size: 12px; font-weight: 600; line-height: 1.1; }
-.district-pin-rate { font-size: 10px; font-weight: 500; color: var(--c-text-secondary); }
-.district-pin-tail { position: absolute; top: 100%; left: 48px; display: block; }
-.district-video-footer { padding: 0 var(--sp-5) var(--sp-5); }
-.district-video-footer .delivery-order {
-  height: 44px;
-  padding: 0 var(--sp-4);
-  justify-content: center;
-  border-radius: var(--r-xs);
-  background: var(--c-bg);
-  font: 400 15px / 1 var(--font-text);
-  letter-spacing: -0.24px;
+  z-index: 1;
+  background: transparent;
+  cursor: pointer;
 }
