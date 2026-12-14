@@ -1,6 +1,27 @@
 import { reducedMotion } from '../core/motion.js';
 import { button } from '../core/dom.js';
 
+const MODEL_URL = new URL('../../assets/img/district/winter/winter-day-lite.glb', import.meta.url);
+let sceneAssets;
+
+function loadSceneAssets() {
+  sceneAssets ||= Promise.all([
+    import('../../assets/img/district/winter/viewer.js'),
+    fetch(MODEL_URL).then((response) => {
+      if (!response.ok) throw new Error(`Модель квартала: HTTP ${response.status}`);
+      return response.arrayBuffer();
+    }),
+  ]).catch((error) => {
+    sceneAssets = undefined;
+    throw error;
+  });
+  return sceneAssets;
+}
+
+export function preloadDistrictScene() {
+  if (!reducedMotion()) loadSceneAssets().catch(() => {});
+}
+
 // Положения круглых логотипов в атласе модели «Зимний день».
 const LOGO_ROWS = { magnit: 95, perekrestok: 315, pyaterochka: 535 };
 
@@ -73,10 +94,10 @@ export function mountDistrictScene(card, viewport, catalog, nav) {
     if (!entry.isIntersecting) return;
     visibility.disconnect();
     try {
-      const { createQuarter } = await import('../../assets/img/district/winter/viewer.js');
+      const [{ createQuarter }, bytes] = await loadSceneAssets();
       if (disposed) return;
       const scene = await createQuarter(host, {
-        url: new URL('../../assets/img/district/winter/winter-day-lite.glb', import.meta.url).href,
+        bytes,
         drag: false,
         pixelRatio: 3,
       });
@@ -138,7 +159,7 @@ export function mountDistrictScene(card, viewport, catalog, nav) {
     } catch {
       // При недоступном WebGL остаётся постер из того же архива.
     }
-  }, { root: viewport });
+  }, { root: viewport, rootMargin: `0px 0px ${viewport.clientHeight || innerHeight}px 0px` });
   visibility.observe(card);
   viewport.addEventListener('scroll', queue, { passive: true });
 

@@ -4,6 +4,7 @@ import { h, button, icon, iconImg, img } from '../core/dom.js';
 import { store } from '../core/store.js';
 import { toast } from '../ui/toast.js';
 import { badge } from '../ui/components.js';
+import { preloadDistrictScene } from '../ui/districtScene.js';
 import { app } from '../app.js';
 
 const unavailable = () => toast('Недоступно в прототипе');
@@ -11,6 +12,7 @@ const unavailable = () => toast('Недоступно в прототипе');
 export function bankScreen({ el, params, nav }) {
   el.classList.add('bank');
   const scenario = params.s;
+  if (scenario === 's7') preloadDistrictScene();
   const logos = ['magnit', 'samokat', 'lavka'].map((id) => app.catalog.getBrand(id)?.logo).filter(Boolean);
 
   const tap = (cls, children, onClick = unavailable, label) => {
